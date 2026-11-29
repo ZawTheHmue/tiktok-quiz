@@ -1,23 +1,29 @@
 const path = require("path");
 const express = require("express");
-const { WebcastPushConnection } = require("tiktok-live-connector");
+const tiktokConnector = require("tiktok-live-connector");
+
+const TikTokLiveConnection =
+  tiktokConnector.TikTokLiveConnection || tiktokConnector.WebcastPushConnection;
+const WebcastEvent = tiktokConnector.WebcastEvent || {};
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const FIREBASE_DB_URL =
+const FIREBASE_DB_URL = (
   process.env.FIREBASE_DB_URL ||
-  "https://tiktok-quiz-sync-default-rtdb.asia-southeast1.firebasedatabase.app";
+  "https://tiktok-quiz-sync-default-rtdb.asia-southeast1.firebasedatabase.app"
+).replace(/\/+$/, "");
 const FB_NODE_URL = `${FIREBASE_DB_URL}/tiktok_quiz_sync.json`;
 
-// Optional: Set TIKTOK_USERNAME in Render Environment Variables to enable auto chat/gift sync
-const TIKTOK_USERNAME = (process.env.TIKTOK_USERNAME || "").replace(/^@/, "").trim();
+const TIKTOK_USERNAME = (process.env.TIKTOK_USERNAME || "")
+  .replace(/^@/, "")
+  .trim();
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/health", (req, res) => {
-  res.json({ ok: true, tiktokConnected: Boolean(TIKTOK_USERNAME) });
+  res.json({ ok: true, tiktokEnabled: Boolean(TIKTOK_USERNAME) });
 });
 
 async function pushToFirebase(patchData) {
@@ -38,36 +44,50 @@ async function pushToFirebase(patchData) {
 
 function startTikTokConnector(username) {
   if (!username) {
-    console.log("[Info] TIKTOK_USERNAME not set. Running pure web/Firebase mode.");
+    console.log("[Info] TIKTOK_USERNAME not set. Running web + Firebase mode.");
     return;
   }
 
-  const connection = new WebcastPushConnection(username, {
+  if (!TikTokLiveConnection) {
+    console.error("[TikTokLive] Could not load TikTokLiveConnection from package.");
+    return;
+  }
+
+  const connection = new TikTokLiveConnection(username, {
     processInitialData: false,
     enableExtendedGiftInfo: true
   });
+
+  const chatEventName = WebcastEvent.CHAT || "chat";
+  const giftEventName = WebcastEvent.GIFT || "gift";
+  const disconnectEventName = WebcastEvent.DISCONNECT || "disconnected";
 
   function connectWithRetry() {
     connection
       .connect()
       .then((state) => {
-        console.log(`[TikTokLive] Connected to @${username} (roomId: ${state.roomId})`);
+        const roomId = state && state.roomId ? state.roomId : "unknown";
+        console.log(`[TikTokLive] Connected to @${username} (roomId: ${roomId})`);
       })
       .catch((err) => {
-        console.error(`[TikTokLive] Connect failed for @${username}:`, err.message);
+        console.error(
+          `[TikTokLive] Connect failed for @${username}:`,
+          err && err.message ? err.message : err
+        );
         setTimeout(connectWithRetry, 15000);
       });
   }
 
-  connection.on("chat", async (msg) => {
-    const text = (msg.comment || "").trim().toUpperCase();
+  connection.on(chatEventName, async (msg) => {
+    const rawComment =
+      (msg && (msg.comment || (msg.common && msg.common.comment))) || "";
+    const text = String(rawComment).trim().toUpperCase();
     if (text === "T" || text === "F") {
-      const userId = String(msg.userId || msg.uniqueId || "guest");
-      const userName = String(msg.nickname || msg.uniqueId || "TikTok User");
+      const user = (msg && (msg.user || msg)) || {};
+      const userId = String(user.userId || user.uniqueId || "guest");
+      const userName = String(user.nickname || user.uniqueId || "TikTok User");
       const avatarUrl =
-        (msg.profilePictureUrl && typeof msg.profilePictureUrl === "string"
-          ? msg.profilePictureUrl
-          : "") || "";
+        typeof msg.profilePictureUrl === "string" ? msg.profilePictureUrl : "";
 
       await pushToFirebase({
         command: {
@@ -84,13 +104,17 @@ function startTikTokConnector(username) {
     }
   });
 
-  connection.on("gift", async (data) => {
-    if (data.giftType === 1 && !data.repeatEnd) {
+  connection.on(giftEventName, async (data) => {
+    if (data && data.giftType === 1 && !data.repeatEnd) {
       return;
     }
-    const usernameSender = String(data.nickname || data.uniqueId || "TikTok User");
-    const giftName = String(data.giftName || "Gift");
-    const count = Number(data.repeatCount || 1);
+    const user = (data && (data.user || data)) || {};
+    const usernameSender = String(user.nickname || user.uniqueId || "TikTok User");
+    const giftDetails = (data && data.giftDetails) || {};
+    const giftName = String(
+      (data && data.giftName) || giftDetails.giftName || "Gift"
+    );
+    const count = Number((data && data.repeatCount) || 1);
     const label = count > 1 ? `${giftName} x${count}` : giftName;
 
     await pushToFirebase({
@@ -105,7 +129,7 @@ function startTikTokConnector(username) {
     });
   });
 
-  connection.on("disconnected", () => {
+  connection.on(disconnectEventName, () => {
     console.warn(`[TikTokLive] Disconnected from @${username}. Reconnecting in 10s...`);
     setTimeout(connectWithRetry, 10000);
   });
