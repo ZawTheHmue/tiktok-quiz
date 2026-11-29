@@ -23,7 +23,7 @@
     }
 
     body {
-      background-color: #0b0e17; 
+      background-color: #0b0e17;
       background-image: radial-gradient(circle at 50% 20%, #1e1b4b 0%, #090d16 100%);
       color: var(--text-main);
       display: flex;
@@ -653,6 +653,8 @@
   </div>
 
   <script>
+    const FIREBASE_DB_URL = "https://tiktok-quiz-sync-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const FB_NODE_URL = `${FIREBASE_DB_URL}/tiktok_quiz_sync.json`;
     const syncChannel = new BroadcastChannel('tiktok_quiz_sync');
 
     const fallbackQuestions = [
@@ -672,6 +674,7 @@
 
     let sourceQuestions = [...fallbackQuestions];
     let activeQuestions = [...fallbackQuestions];
+    let currentQIndex = 0;
 
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -680,17 +683,6 @@
         [copy[i], copy[j]] = [copy[j], copy[i]];
       }
       return copy;
-    }
-
-    function prepareQuestionPool() {
-      const chosenCat = appSettings.selectedCategory || 'ALL';
-      if (chosenCat !== 'ALL') {
-        const filtered = sourceQuestions.filter(q => q.category === chosenCat);
-        activeQuestions = filtered.length > 0 ? shuffleArray(filtered) : shuffleArray(sourceQuestions);
-      } else {
-        activeQuestions = shuffleArray(sourceQuestions);
-      }
-      currentQIndex = 0;
     }
 
     function parseQuestionsTxt(rawText) {
@@ -714,29 +706,6 @@
         }
       }
       return parsed;
-    }
-
-    async function loadQuestionsSource() {
-      const savedTxt = localStorage.getItem('quiz_questions_txt_raw');
-      if (savedTxt) {
-        const parsed = parseQuestionsTxt(savedTxt);
-        if (parsed.length > 0) {
-          sourceQuestions = parsed;
-          prepareQuestionPool();
-          return;
-        }
-      }
-      try {
-        const res = await fetch('questions.txt?t=' + Date.now());
-        if (res.ok) {
-          const text = await res.text();
-          const parsed = parseQuestionsTxt(text);
-          if (parsed.length > 0) {
-            sourceQuestions = parsed;
-            prepareQuestionPool();
-          }
-        }
-      } catch (e) {}
     }
 
     const defaultSettings = {
@@ -764,6 +733,40 @@
     }
 
     let appSettings = loadSavedSettings();
+
+    function prepareQuestionPool() {
+      const chosenCat = appSettings.selectedCategory || 'ALL';
+      if (chosenCat !== 'ALL') {
+        const filtered = sourceQuestions.filter(q => q.category === chosenCat);
+        activeQuestions = filtered.length > 0 ? shuffleArray(filtered) : shuffleArray(sourceQuestions);
+      } else {
+        activeQuestions = shuffleArray(sourceQuestions);
+      }
+      currentQIndex = 0;
+    }
+
+    async function loadQuestionsSource() {
+      const savedTxt = localStorage.getItem('quiz_questions_txt_raw');
+      if (savedTxt) {
+        const parsed = parseQuestionsTxt(savedTxt);
+        if (parsed.length > 0) {
+          sourceQuestions = parsed;
+          prepareQuestionPool();
+          return;
+        }
+      }
+      try {
+        const res = await fetch('questions.txt?t=' + Date.now());
+        if (res.ok) {
+          const text = await res.text();
+          const parsed = parseQuestionsTxt(text);
+          if (parsed.length > 0) {
+            sourceQuestions = parsed;
+            prepareQuestionPool();
+          }
+        }
+      } catch (e) {}
+    }
 
     let uniqueParticipantIds = new Set(JSON.parse(localStorage.getItem('quiz_unique_user_ids') || '[]'));
     let totalParticipantsCount = parseInt(localStorage.getItem('quiz_total_participants_count') || '0', 10);
@@ -825,7 +828,6 @@
       }, waitSeconds * 1000);
     }
 
-    let currentQIndex = 0;
     let qInCurrentRound = 1;
     let votesT = 0;
     let votesF = 0;
@@ -1299,6 +1301,58 @@
       }
     });
 
+    // Firebase Cloud Sync (Phone Setting.html -> PC index.html)
+    (function startFirebasePcSync() {
+      let lastUpdatedAt = 0;
+      let lastCmdTs = 0;
+      let lastTxtHash = "";
+
+      async function pullFirebaseState() {
+        try {
+          const res = await fetch(`${FB_NODE_URL}?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data) return;
+
+          if (data.updatedAt && data.updatedAt === lastUpdatedAt) return;
+          lastUpdatedAt = data.updatedAt || Date.now();
+
+          if (typeof data.questionsRawText === "string" && data.questionsRawText !== lastTxtHash) {
+            lastTxtHash = data.questionsRawText;
+            localStorage.setItem("quiz_questions_txt_raw", data.questionsRawText);
+            const parsed = parseQuestionsTxt(data.questionsRawText);
+            if (parsed.length > 0) {
+              sourceQuestions = parsed;
+              prepareQuestionPool();
+              qInCurrentRound = 1;
+              loadQuestion();
+            }
+          }
+
+          if (data.settings) {
+            localStorage.setItem("quiz_settings_v2", JSON.stringify(data.settings));
+            handleSettingsSync(data.settings);
+          }
+
+          if (typeof data.participantsCount === "number") {
+            totalParticipantsCount = data.participantsCount;
+            localStorage.setItem("quiz_total_participants_count", String(totalParticipantsCount));
+            if (showingParticipantsSlide) {
+              updateRotatingBoxContent();
+            }
+          }
+
+          if (data.command && data.command.ts && data.command.ts !== lastCmdTs) {
+            lastCmdTs = data.command.ts;
+            handleRemoteCommand(data.command);
+          }
+        } catch (err) {}
+      }
+
+      pullFirebaseState();
+      setInterval(pullFirebaseState, 800);
+    })();
+
     // PC Python Bridge Polling (127.0.0.1:5055/events)
     (function attachPcLiveBridge() {
       const BRIDGE_ENDPOINTS = [
@@ -1322,9 +1376,7 @@
               }
             }
             return;
-          } catch (e) {
-            // Try next endpoint
-          }
+          } catch (e) {}
         }
       }
 
