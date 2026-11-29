@@ -6,14 +6,15 @@
   <title>TikTok Live True / False Quiz Overlay</title>
   <style>
     :root {
-      --bg-dark: rgba(12, 16, 28, 0.92);
-      --card-bg: rgba(20, 27, 46, 0.94);
-      --accent-gold: #ffd166;
-      --accent-t: #06d6a0;
-      --accent-f: #ef476f;
-      --accent-blue: #118ab2;
+      --panel-bg: rgba(10, 15, 29, 0.9);
+      --card-bg: rgba(17, 24, 43, 0.94);
+      --border-soft: rgba(255, 255, 255, 0.16);
+      --gold: #ffd166;
+      --green: #06d6a0;
+      --red: #ef476f;
+      --blue: #38bdf8;
       --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+      --text-sub: #cbd5e1;
     }
 
     * {
@@ -32,302 +33,316 @@
       user-select: none;
     }
 
-    /* 9:16 Safe Stage Layout */
-    .stage {
+    /* 9:16 TikTok Live Studio Safe Container (avoids top/bottom/join overlays) */
+    .live-stage {
+      position: relative;
       width: 100vw;
       height: 100vh;
-      max-width: 540px;
+      max-width: 500px;
       margin: 0 auto;
-      padding: 18px 16px 26px;
+      padding: 68px 14px 86px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
-    /* Top Bar: Round, Category, Timer, Participants */
-    .top-bar {
+    .header-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .top-hud {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: var(--bg-dark);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 16px;
-      padding: 10px 14px;
-      backdrop-filter: blur(10px);
+      background: var(--panel-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 8px 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
     }
 
-    .badge {
-      background: rgba(255, 209, 102, 0.16);
-      color: var(--accent-gold);
-      border: 1px solid rgba(255, 209, 102, 0.4);
-      border-radius: 999px;
+    .round-pill {
+      background: linear-gradient(135deg, #ffd166, #f59e0b);
+      color: #090d16;
+      font-weight: 800;
+      font-size: 12px;
       padding: 4px 10px;
-      font-size: 13px;
-      font-weight: 700;
+      border-radius: 999px;
       white-space: nowrap;
     }
 
-    .category-label {
+    .cat-title {
       flex: 1;
       text-align: center;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
-      color: #e2e8f0;
+      color: var(--text-main);
+      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
-    .timer-box {
-      background: linear-gradient(135deg, #ff9f1c, #ff5400);
-      color: #fff;
+    .countdown-pill {
+      background: linear-gradient(135deg, #ef476f, #ff7b00);
+      color: #ffffff;
       font-weight: 800;
-      font-size: 16px;
-      padding: 4px 12px;
-      border-radius: 12px;
-      min-width: 54px;
+      font-size: 14px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      min-width: 48px;
       text-align: center;
     }
 
-    /* Marquee Banner */
-    .marquee-wrap {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 12px;
-      padding: 6px 12px;
+    .ticker-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 5px 10px;
       overflow: hidden;
       white-space: nowrap;
     }
 
-    .marquee-text {
+    .ticker-track {
       display: inline-block;
       padding-left: 100%;
-      font-size: 13px;
-      color: var(--accent-gold);
-      animation: marqueeScroll 14s linear infinite;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold);
+      animation: tickerMove 15s linear infinite;
     }
 
-    @keyframes marqueeScroll {
+    @keyframes tickerMove {
       0% { transform: translateX(0); }
       100% { transform: translateX(-200%); }
     }
 
-    /* Main Question / Statement Card */
-    .question-card {
+    /* Statement & Answer / Explanation Card */
+    .statement-panel {
       background: var(--card-bg);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 22px;
-      padding: 18px 18px 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .status-row {
+    .meta-line {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12px;
-      color: var(--text-muted);
+      font-size: 11px;
+      color: var(--text-sub);
     }
 
-    .statement-text {
-      font-size: 21px;
-      line-height: 1.5;
+    .state-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--blue);
+    }
+
+    .statement-body {
+      font-size: 19px;
+      line-height: 1.48;
       font-weight: 700;
       color: #ffffff;
-      min-height: 84px;
+      min-height: 76px;
       display: flex;
       align-items: center;
     }
 
-    .explanation-box {
+    .reveal-box {
       display: none;
-      background: rgba(17, 138, 178, 0.18);
-      border-left: 4px solid var(--accent-gold);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 14px;
+      background: rgba(6, 214, 160, 0.12);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 13px;
       line-height: 1.45;
-      color: #f1f5f9;
+      color: #f8fafc;
     }
 
-    .explanation-box.show {
+    .reveal-box.visible {
       display: block;
     }
 
-    .answer-pill {
+    .verdict-badge {
       display: inline-block;
       font-weight: 800;
+      font-size: 12px;
       padding: 2px 8px;
       border-radius: 6px;
       margin-right: 6px;
+      background: var(--gold);
       color: #090d16;
-      background: var(--accent-gold);
     }
 
-    /* Vote Bars Section */
-    .votes-section {
-      background: var(--bg-dark);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 20px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .vote-row {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .vote-header {
-      display: flex;
-      justify-content: space-between;
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .bar-track {
-      width: 100%;
-      height: 18px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .bar-fill-t {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #06d6a0, #2ec4b6);
-      transition: width 0.25s ease;
-    }
-
-    .bar-fill-f {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #ef476f, #ff6b6b);
-      transition: width 0.25s ease;
-    }
-
-    /* Bottom Leaderboard & Gift Toast */
-    .bottom-panel {
-      background: var(--bg-dark);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 18px;
+    /* T / F Vote Bars */
+    .vote-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
 
-    .panel-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--accent-gold);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .leader-list {
-      list-style: none;
+    .choice-block {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      max-height: 105px;
-      overflow: hidden;
+      gap: 4px;
     }
 
-    .leader-item {
+    .choice-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
-      background: rgba(255, 255, 255, 0.05);
-      padding: 5px 10px;
-      border-radius: 10px;
-    }
-
-    .gift-banner {
-      display: none;
-      background: linear-gradient(90deg, rgba(255, 209, 102, 0.25), rgba(239, 71, 111, 0.25));
-      border: 1px solid rgba(255, 209, 102, 0.5);
-      border-radius: 10px;
-      padding: 6px 10px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
-      color: #fff;
-      text-align: center;
     }
 
-    .gift-banner.show {
+    .meter-bg {
+      width: 100%;
+      height: 15px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .meter-t {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #06d6a0, #34d399);
+      transition: width 0.25s ease;
+    }
+
+    .meter-f {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ef476f, #f87171);
+      transition: width 0.25s ease;
+    }
+
+    /* Gift & Top Players Panel */
+    .footer-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .gift-toast {
+      display: none;
+      background: linear-gradient(90deg, rgba(255, 209, 102, 0.28), rgba(239, 71, 111, 0.28));
+      border: 1px solid rgba(255, 209, 102, 0.55);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      color: #ffffff;
+    }
+
+    .gift-toast.visible {
       display: block;
+    }
+
+    .leader-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .leader-board {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 86px;
+      overflow: hidden;
+    }
+
+    .leader-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 4px 9px;
+      border-radius: 8px;
     }
   </style>
 </head>
 <body>
-  <div class="stage">
-    <div>
-      <div class="top-bar">
-        <span class="badge" id="roundBadge">ROUND 1</span>
-        <span class="category-label" id="categoryLabel">အထွေထွေ</span>
-        <span class="timer-box" id="timerBox">15s</span>
+  <div class="live-stage">
+    <div class="header-group">
+      <div class="top-hud">
+        <span class="round-pill" id="roundBadge">ROUND 1</span>
+        <span class="cat-title" id="categoryLabel">အားလုံး (Random)</span>
+        <span class="countdown-pill" id="timerBox">15s</span>
       </div>
-      <div class="marquee-wrap" style="margin-top: 8px;">
-        <div class="marquee-text" id="marqueeText">
+      <div class="ticker-box">
+        <div class="ticker-track" id="marqueeText">
           Chat မှာ T (မှန်) သို့မဟုတ် F (မှား) ရိုက်ပြီး ပါဝင်ယှဉ်ပြိုင်ပါ!
         </div>
       </div>
     </div>
 
-    <div class="question-card">
-      <div class="status-row">
-        <span id="phaseLabel">QUESTION</span>
+    <div class="statement-panel">
+      <div class="meta-line">
+        <span class="state-tag" id="phaseLabel">QUESTION</span>
         <span id="participantsLabel">ပါဝင်သူ: 0 ဦး</span>
       </div>
-      <div class="statement-text" id="statementText">
+      <div class="statement-body" id="statementText">
         မေးခွန်းများ ရယူနေပါသည်...
       </div>
-      <div class="explanation-box" id="explanationBox">
-        <span class="answer-pill" id="answerPill">T</span>
+      <div class="reveal-box" id="explanationBox">
+        <span class="verdict-badge" id="answerPill">T</span>
         <span id="explanationText"></span>
       </div>
     </div>
 
-    <div class="votes-section">
-      <div class="vote-row">
-        <div class="vote-header">
-          <span style="color: var(--accent-t);">✅ မှန် (T): <span id="countT">0</span></span>
+    <div class="vote-panel">
+      <div class="choice-block">
+        <div class="choice-head">
+          <span style="color: var(--green);">✅ မှန် (T): <span id="countT">0</span></span>
           <span id="pctT">0%</span>
         </div>
-        <div class="bar-track">
-          <div class="bar-fill-t" id="barT"></div>
+        <div class="meter-bg">
+          <div class="meter-t" id="barT"></div>
         </div>
       </div>
-      <div class="vote-row">
-        <div class="vote-header">
-          <span style="color: var(--accent-f);">❌ မှား (F): <span id="countF">0</span></span>
+      <div class="choice-block">
+        <div class="choice-head">
+          <span style="color: var(--red);">❌ မှား (F): <span id="countF">0</span></span>
           <span id="pctF">0%</span>
         </div>
-        <div class="bar-track">
-          <div class="bar-fill-f" id="barF"></div>
+        <div class="meter-bg">
+          <div class="meter-f" id="barF"></div>
         </div>
       </div>
     </div>
 
-    <div class="bottom-panel">
-      <div class="gift-banner" id="giftBanner"></div>
-      <div class="panel-title">
+    <div class="footer-panel">
+      <div class="gift-toast" id="giftBanner"></div>
+      <div class="leader-head">
         <span>🏆 ထူးချွန်သူများ 🏆</span>
-        <span id="roundScoreInfo">မှန်သူ +10</span>
+        <span>မှန်သူ +10</span>
       </div>
-      <ul class="leader-list" id="leaderList">
-        <li class="leader-item">
+      <ul class="leader-board" id="leaderList">
+        <li class="leader-row">
           <span>စတင်ပါဝင်သူ စောင့်ဆိုင်းနေသည်...</span>
           <span>0 pts</span>
         </li>
@@ -335,12 +350,16 @@
     </div>
   </div>
 
+  <audio id="sndBg" src="bg.mp3" loop preload="auto"></audio>
+  <audio id="sndCountdown" src="c.mp3" preload="auto"></audio>
+  <audio id="sndTrue" src="t.mp3" preload="auto"></audio>
+  <audio id="sndFalse" src="f.mp3" preload="auto"></audio>
+
   <script>
     const FIREBASE_DB_URL =
       "https://tiktok-quiz-sync-default-rtdb.asia-southeast1.firebasedatabase.app";
     const FB_NODE_URL = `${FIREBASE_DB_URL}/tiktok_quiz_sync.json`;
 
-    // Fallback sample items if questions.txt is empty or unreachable
     const FALLBACK_ITEMS = [
       {
         category: "သိပ္ပံ",
@@ -371,7 +390,7 @@
     let allQuestions = [];
     let currentQuestion = null;
     let usedQuestionIndices = new Set();
-    let recentAnswers = []; // နောက်ဆုံးထွက်ခဲ့သော T / F များကို မှတ်ထားရန်
+    let recentAnswers = [];
 
     let appSettings = {
       round: 1,
@@ -385,12 +404,21 @@
     let timeLeft = 15;
     let votesT = 0;
     let votesF = 0;
-    let roundVotes = new Map(); // userId -> choice
-    let roundScores = new Map(); // userId -> { name, score }
+    let roundVotes = new Map();
+    let roundScores = new Map();
     let participantsSet = new Set();
     let lastProcessedCommandTs = 0;
-    let lastRemoteUpdatedAt = 0;
     let giftTimeout = null;
+
+    function playCue(audioId) {
+      const el = document.getElementById(audioId);
+      if (!el) return;
+      try {
+        el.currentTime = 0;
+        const p = el.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch (_) {}
+    }
 
     function parseQuestionsText(rawText) {
       const lines = (rawText || "")
@@ -483,8 +511,11 @@
       votesT = 0;
       votesF = 0;
       roundVotes.clear();
-      document.getElementById("explanationBox").classList.remove("show");
+      document.getElementById("explanationBox").classList.remove("visible");
       renderAll();
+      if (appSettings.isPlaying) {
+        playCue("sndCountdown");
+      }
     }
 
     function revealAnswer() {
@@ -494,8 +525,7 @@
 
       for (const [uid, choice] of roundVotes.entries()) {
         if (choice === correctAns && roundScores.has(uid)) {
-          const entry = roundScores.get(uid);
-          entry.score += 10;
+          roundScores.get(uid).score += 10;
         }
       }
 
@@ -503,8 +533,9 @@
         correctAns === "T" ? "မှန် (T)" : "မှား (F)";
       document.getElementById("explanationText").textContent =
         currentQuestion.explanation || "";
-      document.getElementById("explanationBox").classList.add("show");
+      document.getElementById("explanationBox").classList.add("visible");
       renderAll();
+      playCue(correctAns === "T" ? "sndTrue" : "sndFalse");
     }
 
     function addVote(choice, userId, userName, _avatarUrl = "") {
@@ -541,10 +572,10 @@
     function showGiftNotification(username, giftName) {
       const banner = document.getElementById("giftBanner");
       banner.textContent = `🎁 ${username || "Viewer"} က ${giftName || "Gift"} ပို့လိုက်ပါသည်!`;
-      banner.classList.add("show");
+      banner.classList.add("visible");
       if (giftTimeout) clearTimeout(giftTimeout);
       giftTimeout = setTimeout(() => {
-        banner.classList.remove("show");
+        banner.classList.remove("visible");
       }, 4500);
     }
 
@@ -581,14 +612,14 @@
 
       const listEl = document.getElementById("leaderList");
       if (sorted.length === 0) {
-        listEl.innerHTML = `<li class="leader-item"><span>စတင်ပါဝင်သူ စောင့်ဆိုင်းနေသည်...</span><span>0 pts</span></li>`;
+        listEl.innerHTML = `<li class="leader-row"><span>စတင်ပါဝင်သူ စောင့်ဆိုင်းနေသည်...</span><span>0 pts</span></li>`;
         return;
       }
 
       listEl.innerHTML = sorted
         .map(
           (item, idx) => `
-          <li class="leader-item">
+          <li class="leader-row">
             <span>#${idx + 1} ${item.name}</span>
             <span>${item.score} pts</span>
           </li>`
@@ -662,16 +693,9 @@
         if (data.command) {
           handleRemoteCommand(data.command);
         }
-
-        if (data.updatedAt && data.updatedAt !== lastRemoteUpdatedAt) {
-          lastRemoteUpdatedAt = data.updatedAt;
-        }
-      } catch (_) {
-        // Keep running smoothly on transient network hiccups
-      }
+      } catch (_) {}
     }
 
-    // Countdown tick every second
     setInterval(() => {
       if (appSettings.isPlaying && currentPhase === "QUESTION") {
         if (timeLeft > 1) {
@@ -685,7 +709,6 @@
       }
     }, 1000);
 
-    // Poll Firebase state every 1500ms for VPN/network stability
     setInterval(pullFirebaseState, 1500);
 
     loadQuestions().then(pullFirebaseState);
