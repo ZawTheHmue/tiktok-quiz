@@ -1299,6 +1299,38 @@
       }
     });
 
+    // PC Python Bridge Polling (127.0.0.1:5055/events)
+    (function attachPcLiveBridge() {
+      const BRIDGE_ENDPOINTS = [
+        'http://127.0.0.1:5055/events',
+        'http://localhost:5055/events'
+      ];
+
+      async function pollOnce() {
+        for (const url of BRIDGE_ENDPOINTS) {
+          try {
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (!Array.isArray(data.events)) continue;
+
+            for (const ev of data.events) {
+              if (ev.type === 'VOTE' && typeof addVote === 'function') {
+                addVote(ev.choice, ev.userId, ev.userName, ev.avatarUrl || '');
+              } else if (ev.type === 'GIFT' && typeof triggerGift === 'function') {
+                triggerGift(ev.username, ev.giftName);
+              }
+            }
+            return;
+          } catch (e) {
+            // Try next endpoint
+          }
+        }
+      }
+
+      setInterval(pollOnce, 600);
+    })();
+
     window.addEventListener('DOMContentLoaded', async () => {
       showingParticipantsSlide = false;
       updateRotatingBoxContent();
