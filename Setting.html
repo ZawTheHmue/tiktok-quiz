@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Game Control Panel (Setting.html)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Poppins:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', 'Padauk', sans-serif;
+    }
+
+    body {
+      background: #090d16;
+      color: #f8fafc;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .panel-container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header-bar {
+      background: linear-gradient(135deg, #1e1b4b, #311042);
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .header-bar h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fde047;
+    }
+
+    .btn-open-index {
+      background: linear-gradient(90deg, #00c6ff, #0072ff);
+      color: #fff;
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .card {
+      background: #13192b;
+      border: 1px solid #293548;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #38bdf8;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 6px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .control-row label {
+      font-size: 13.5px;
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+
+    .category-select {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fde047;
+      font-size: 13px;
+      font-weight: 700;
+      max-width: 225px;
+      cursor: pointer;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .stepper button {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: none;
+      background: #334155;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .stepper button:active { background: #475569; }
+
+    .stepper input {
+      width: 72px;
+      height: 34px;
+      text-align: center;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fde047;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .hint-text {
+      font-size: 11.5px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    .toggle-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .master-toggle-btn {
+      width: 100%;
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: none;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s;
+      text-align: center;
+    }
+
+    .master-toggle-btn.is-on {
+      background: linear-gradient(90deg, #10b981, #059669);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .master-toggle-btn.is-off {
+      background: linear-gradient(90deg, #ef4444, #dc2626);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    }
+
+    .marquee-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .marquee-group input[type="text"] {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+    }
+
+    .btn-apply {
+      background: #8b5cf6;
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .audio-item {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .audio-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      gap: 8px;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 160px;
+    }
+
+    .audio-item-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .audio-item-actions input[type="file"] {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .btn-mini {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .test-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .test-inputs input {
+      width: 100%;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 12.5px;
+    }
+
+    .test-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .toast-msg {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast-msg.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="panel-container">
+    <div class="header-bar">
+      <h2>⚙️ Quiz Live ထိန်းချုပ်ခန်း</h2>
+      <a href="index.html" target="_blank" class="btn-open-index">📺 index.html ဖွင့်ရန်</a>
+    </div>
+
+    <!-- 1. Index Play On/Off & MP3 Audio On/Off -->
+    <div class="card">
+      <div class="card-title">1. Game Play နှင့် MP3 အသံ ထိန်းချုပ်မှု</div>
+      <div class="toggle-grid-2">
+        <button id="btnPlayToggle" class="master-toggle-btn is-on" onclick="toggleGamePlay()">
+          ▶️ GAME PLAY: ON
+        </button>
+        <button id="btnAudioToggle" class="master-toggle-btn is-on" onclick="toggleAudioEnabled()">
+          🔊 MP3 AUDIO: ON
+        </button>
+      </div>
+      <div class="hint-text">Game Play OFF ထားပါက Countdown ရပ်နေမည်။ MP3 AUDIO OFF ထားပါက အသံဖိုင်အားလုံး ပိတ်ထားပါမည်။</div>
+    </div>
+
+    <!-- 2. Category Selection (TXT-Driven), Round Counter, Participants & Durations -->
+    <div class="card">
+      <div class="card-title">2. ကဏ္ဍရွေးချယ်မှု၊ ကြိမ်မြောက်၊ ဦးရေ နှင့် အချိန်</div>
+
+      <div class="control-row">
+        <label>မေးခွန်းကဏ္ဍ ရွေးချယ်ရန်:</label>
+        <select id="categorySelect" class="category-select" onchange="updateSelectedCategory()">
+          <option value="ALL">🎲 Random (အားလုံး ကျပန်း)</option>
+        </select>
+      </div>
+      <div class="hint-text" id="categorySourceHint">
+        .txt မေးခွန်းဖိုင်ထဲမှ ကဏ္ဍများကို အလိုအလျောက် ဆွဲထုတ်ပြသထားပါသည်။
+      </div>
+
+      <div class="control-row">
+        <label>() ကြိမ်မြောက် သတ်မှတ်ရန်:</label>
+        <div class="stepper">
+          <button onclick="adjustNumber('roundNumber', -1, 1)">-</button>
+          <input type="number" id="roundNumber" min="1" value="1" onchange="saveNumber('roundNumber', 1)">
+          <button onclick="adjustNumber('roundNumber', 1, 1)">+</button>
+        </div>
+      </div>
+      <div class="hint-text" id="roundMemoryHint">
+        Live တစ်ကြိမ်တွင် Round ပြီးဆုံးတိုင်း အလိုအလျောက် တိုး၍ မှတ်သားထားပါမည်။
+      </div>
+
+      <div class="control-row">
+        <label>ဖြေဆိုခဲ့ဖူးသူ စုစုပေါင်းဦးရေ:</label>
+        <div class="stepper">
+          <button onclick="adjustParticipants(-1)">-</button>
+          <input type="number" id="totalParticipantsInput" min="0" value="0" onchange="saveParticipantsManual()">
+          <button onclick="adjustParticipants(1)">+</button>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <label>စည်းကမ်းချက် ပြသချိန် (စက္ကန့်):</label>
+        <div class="stepper">
+          <button onclick="adjustNumber('rulesDuration', -5, 5)">-</button>
+          <input type="number" id="rulesDuration" min="5" max="300" value="50" onchange="saveNumber('rulesDuration', 5)">
+          <button onclick="adjustNumber('rulesDuration', 5, 5)">+</button>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <label>ပြိုင်ဖူးသူဦးရေ ပြသချိန် (စက္ကန့်):</label>
+        <div class="stepper">
+          <button onclick="adjustNumber('participantsDuration', -5, 5)">-</button>
+          <input type="number" id="participantsDuration" min="5" max="300" value="25" onchange="saveNumber('participantsDuration', 5)">
+          <button onclick="adjustNumber('participantsDuration', 5, 5)">+</button>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <label>Round တစ်ခုလျှင် မေးခွန်းအရေအတွက်:</label>
+        <div class="stepper">
+          <button onclick="adjustNumber('questionsPerRound', -1, 1)">-</button>
+          <input type="number" id="questionsPerRound" min="1" max="100" value="5" onchange="saveNumber('questionsPerRound', 1)">
+          <button onclick="adjustNumber('questionsPerRound', 1, 1)">+</button>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <label>မေးခွန်းပြချိန် (Countdown စက္ကန့်):</label>
+        <div class="stepper">
+          <button onclick="adjustNumber('questionTime', -1, 3)">-</button>
+          <input type="number" id="questionTime" min="3" max="120" value="15" onchange="saveNumber('questionTime', 3)">
+          <button onclick="adjustNumber('questionTime', 1, 3)">+</button>
+        </div>
+      </div>
+
+      <div class="control-row">
+        <label>အဖြေပြချိန် (Answer စက္ကန့်):</label>
+        <div class="stepper">
+          <button onclick="adjustNumber('answerTime', -1, 2)">-</button>
+          <input type="number" id="answerTime" min="2" max="60" value="5" onchange="saveNumber('answerTime', 2)">
+          <button onclick="adjustNumber('answerTime', 1, 2)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Questions .txt File Upload -->
+    <div class="card">
+      <div class="card-title">3. မေးခွန်းဖိုင် (.txt) ထည့်သွင်းရန်</div>
+      <div class="audio-item">
+        <div class="audio-item-top">
+          <span>📄 မေးခွန်းဖိုင် (questions.txt)</span>
+          <span class="status-badge" id="status_TXT">Default (questions.txt)</span>
+        </div>
+        <div class="audio-item-actions">
+          <input type="file" accept=".txt,text/plain" onchange="uploadQuestionsTxt(event)">
+        </div>
+      </div>
+      <div class="hint-text">
+        ဖိုင်ရေးသားပုံ: <strong>အမျိုးအစား | မေးခွန်းစာသား | T (သို့) F | ရှင်းလင်းချက်</strong> (တစ်ကြောင်းလျှင် တစ်ပုဒ်နှုန်း)
+      </div>
+    </div>
+
+    <!-- 4. Marquee Text Control -->
+    <div class="card">
+      <div class="card-title">4. Marquee စာတန်းပြေး ပြင်ဆင်ရန်</div>
+      <div class="marquee-group">
+        <input type="text" id="marqueeInput" value="✨ TikTok Live ဉာဏ်စမ်းပဟေဠိ ပြိုင်ပွဲမှ ကြိုဆိုပါတယ်! Comment မှာ T သို့မဟုတ် F ရိုက်ပြီး ပါဝင်ယှဉ်ပြိုင်နိုင်ပါတယ် ✨">
+        <button class="btn-apply" onclick="updateMarquee()">📢 Marquee စာသား ပြောင်းလဲပြသမည်</button>
+      </div>
+    </div>
+
+    <!-- 5. MP3 Audio Uploads (BG, Countdown, True, False) -->
+    <div class="card">
+      <div class="card-title">5. MP3 အသံဖိုင်များ Upload လုပ်ရန်</div>
+
+      <div class="audio-item">
+        <div class="audio-item-top">
+          <span>🎵 နောက်ခံတေးဂီတ (BG Music)</span>
+          <span class="status-badge" id="status_BG">Default (bg.mp3)</span>
+        </div>
+        <div class="audio-item-actions">
+          <input type="file" accept="audio/*" onchange="uploadAudio(event, 'BG')">
+          <button class="btn-mini" style="background:#0284c7;" onclick="sendTestCommand('TEST_SOUND', { key: 'BG' })">🔊 Test BG</button>
+        </div>
+      </div>
+
+      <div class="audio-item">
+        <div class="audio-item-top">
+          <span>⏱️ Countdown အသံ (c.mp3)</span>
+          <span class="status-badge" id="status_C">Default (c.mp3)</span>
+        </div>
+        <div class="audio-item-actions">
+          <input type="file" accept="audio/*" onchange="uploadAudio(event, 'C')">
+          <button class="btn-mini" style="background:#475569;" onclick="sendTestCommand('TEST_SOUND', { key: 'C' })">🔊 Test C</button>
+        </div>
+      </div>
+
+      <div class="audio-item">
+        <div class="audio-item-top">
+          <span>✅ အဖြေမှန် အသံ (t.mp3)</span>
+          <span class="status-badge" id="status_T">Default (t.mp3)</span>
+        </div>
+        <div class="audio-item-actions">
+          <input type="file" accept="audio/*" onchange="uploadAudio(event, 'T')">
+          <button class="btn-mini" style="background:#10b981;" onclick="sendTestCommand('TEST_SOUND', { key: 'T' })">🔊 Test T</button>
+        </div>
+      </div>
+
+      <div class="audio-item">
+        <div class="audio-item-top">
+          <span>❌ အဖြေမှား အသံ (f.mp3)</span>
+          <span class="status-badge" id="status_F">Default (f.mp3)</span>
+        </div>
+        <div class="audio-item-actions">
+          <input type="file" accept="audio/*" onchange="uploadAudio(event, 'F')">
+          <button class="btn-mini" style="background:#e11d48;" onclick="sendTestCommand('TEST_SOUND', { key: 'F' })">🔊 Test F</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Gift Display, Sound & Vote Test Simulator -->
+    <div class="card">
+      <div class="card-title">6. Gift Display, Sound & Vote စမ်းသပ်ရန်</div>
+      
+      <div class="test-inputs">
+        <input type="text" id="testGiftUser" value="Mg Mg" placeholder="ပေးသူအမည်">
+        <input type="text" id="testGiftName" value="Rose 🌹" placeholder="Gift အမည်">
+      </div>
+
+      <div class="test-grid">
+        <button class="btn-mini" style="background:#f59e0b; padding:10px;" onclick="testGift()">🎁 Test Gift Display</button>
+        <button class="btn-mini" style="background:#8b5cf6; padding:10px;" onclick="sendTestCommand('NEXT_Q')">⏭️ Next Question</button>
+        <button class="btn-mini" style="background:#0072ff; padding:10px;" onclick="sendTestCommand('TEST_VOTE', { choice: 'T' })">🔵 Test Vote (T)</button>
+        <button class="btn-mini" style="background:#ff416c; padding:10px;" onclick="sendTestCommand('TEST_VOTE', { choice: 'F' })">🔴 Test Vote (F)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-msg" id="toastMsg">သိမ်းဆည်းပြီးပါပြီ</div>
+
+  <script>
+    const syncChannel = new BroadcastChannel('tiktok_quiz_sync');
+
+    const defaultSettings = {
+      isPlaying: true,
+      audioEnabled: true,
+      selectedCategory: 'ALL',
+      roundNumber: 1,
+      lastCompletedRound: 0,
+      rulesDuration: 50,
+      participantsDuration: 25,
+      questionsPerRound: 5,
+      questionTime: 15,
+      answerTime: 5,
+      marqueeText: "✨ TikTok Live ဉာဏ်စမ်းပဟေဠိ ပြိုင်ပွဲမှ ကြိုဆိုပါတယ်! Comment မှာ T သို့မဟုတ် F ရိုက်ပြီး ပါဝင်ယှဉ်ပြိုင်နိုင်ပါတယ် ✨"
+    };
+
+    function getSettings() {
+      const saved = localStorage.getItem('quiz_settings_v2');
+      return saved ? { ...defaultSettings, ...JSON.parse(saved) } : { ...defaultSettings };
+    }
+
+    function saveSettings(newSettings, notifyText = "သိမ်းဆည်းပြီးပါပြီ") {
+      localStorage.setItem('quiz_settings_v2', JSON.stringify(newSettings));
+      syncChannel.postMessage({ type: 'SETTINGS_UPDATED', settings: newSettings });
+      if (notifyText) showToast(notifyText);
+    }
+
+    // Extract unique valid categories strictly from TXT content
+    function extractCategoriesFromTxt(rawText) {
+      if (!rawText || !rawText.trim()) return [];
+      const set = new Set();
+      rawText.split(/\r?\n/).forEach(line => {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith('#')) return;
+        const parts = trimmed.split('|').map(p => p.trim());
+        if (parts.length >= 3) {
+          const ans = parts[2].toUpperCase();
+          if ((ans === 'T' || ans === 'F') && parts[0]) {
+            set.add(parts[0]);
+          }
+        }
+      });
+      return [...set];
+    }
+
+    function buildCategoryOptions(categories, selectedCat) {
+      const selectEl = document.getElementById('categorySelect');
+      selectEl.innerHTML = `<option value="ALL">🎲 Random (အားလုံး ကျပန်း)</option>`;
+
+      categories.forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        selectEl.appendChild(opt);
+      });
+
+      if (selectedCat && selectedCat !== 'ALL' && categories.includes(selectedCat)) {
+        selectEl.value = selectedCat;
+      } else {
+        selectEl.value = 'ALL';
+      }
+    }
+
+    // Load categories strictly based on uploaded TXT or questions.txt
+    async function loadTxtCategories(selectedCat) {
+      const hintEl = document.getElementById('categorySourceHint');
+      const savedTxt = localStorage.getItem('quiz_questions_txt_raw');
+      const savedName = localStorage.getItem('quiz_questions_txt_name');
+
+      if (savedTxt) {
+        const cats = extractCategoriesFromTxt(savedTxt);
+        buildCategoryOptions(cats, selectedCat);
+        hintEl.textContent = `${savedName || 'Uploaded .txt'} ထဲမှ ကဏ္ဍ (${cats.length}) ခုကို ဖတ်ယူထားပါသည်။`;
+        return;
+      }
+
+      try {
+        const res = await fetch('questions.txt?t=' + Date.now());
+        if (res.ok) {
+          const text = await res.text();
+          const cats = extractCategoriesFromTxt(text);
+          buildCategoryOptions(cats, selectedCat);
+          hintEl.textContent = `questions.txt ဖိုင်ထဲမှ ကဏ္ဍ (${cats.length}) ခုကို ဖတ်ယူထားပါသည်။`;
+          return;
+        }
+      } catch (e) {}
+
+      buildCategoryOptions([], selectedCat);
+      hintEl.textContent = `questions.txt ဖိုင်မတွေ့သေးပါ။ အပေါ်/အောက်ရှိ .txt ဖိုင် Upload မှ ဖိုင်တင်ပေးပါ။`;
+    }
+
+    function getParticipantCount() {
+      return parseInt(localStorage.getItem('quiz_total_participants_count') || '0', 10);
+    }
+
+    function setParticipantCount(count, notifyText = "ဖြေဆိုသူဦးရေ ပြင်ဆင်ပြီးပါပြီ") {
+      const validCount = Math.max(0, parseInt(count, 10) || 0);
+      localStorage.setItem('quiz_total_participants_count', String(validCount));
+      syncChannel.postMessage({ type: 'PARTICIPANTS_UPDATED', count: validCount });
+      if (notifyText) showToast(notifyText);
+      renderUI();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    function renderUI() {
+      const s = getSettings();
+
+      const btnPlay = document.getElementById('btnPlayToggle');
+      if (s.isPlaying) {
+        btnPlay.className = 'master-toggle-btn is-on';
+        btnPlay.textContent = '▶️ GAME PLAY: ON';
+      } else {
+        btnPlay.className = 'master-toggle-btn is-off';
+        btnPlay.textContent = '⏸️ GAME PLAY: OFF';
+      }
+
+      const btnAudio = document.getElementById('btnAudioToggle');
+      if (s.audioEnabled) {
+        btnAudio.className = 'master-toggle-btn is-on';
+        btnAudio.textContent = '🔊 MP3 AUDIO: ON';
+      } else {
+        btnAudio.className = 'master-toggle-btn is-off';
+        btnAudio.textContent = '🔇 MP3 AUDIO: OFF';
+      }
+
+      loadTxtCategories(s.selectedCategory);
+
+      document.getElementById('roundNumber').value = s.roundNumber;
+      document.getElementById('totalParticipantsInput').value = getParticipantCount();
+      document.getElementById('rulesDuration').value = s.rulesDuration;
+      document.getElementById('participantsDuration').value = s.participantsDuration;
+      document.getElementById('questionsPerRound').value = s.questionsPerRound;
+      document.getElementById('questionTime').value = s.questionTime;
+      document.getElementById('answerTime').value = s.answerTime;
+      document.getElementById('marqueeInput').value = s.marqueeText;
+
+      if (s.lastCompletedRound > 0) {
+        document.getElementById('roundMemoryHint').textContent =
+          `မှတ်သားထားမှု: ပြီးခဲ့သည့် Live တွင် (${s.lastCompletedRound}) ကြိမ်မြောက်အထိ ပြီးဆုံးထားပါသည်။`;
+      }
+
+      const txtName = localStorage.getItem('quiz_questions_txt_name');
+      if (txtName) {
+        document.getElementById('status_TXT').textContent = '✅ ' + txtName;
+      }
+
+      ['BG', 'C', 'T', 'F'].forEach(key => {
+        const name = localStorage.getItem('quiz_audio_name_' + key);
+        if (name) {
+          document.getElementById('status_' + key).textContent = '✅ ' + name;
+        }
+      });
+    }
+
+    function updateSelectedCategory() {
+      const s = getSettings();
+      const chosen = document.getElementById('categorySelect').value;
+      s.selectedCategory = chosen;
+      saveSettings(
+        s,
+        chosen === 'ALL'
+          ? "ကဏ္ဍအားလုံး ကျပန်းရွေးချယ်ရန် ပြောင်းပြီးပါပြီ"
+          : `"${chosen}" ကဏ္ဍတစ်ခုတည်း ရွေးချယ်ပြီးပါပြီ`
+      );
+    }
+
+    function toggleGamePlay() {
+      const s = getSettings();
+      s.isPlaying = !s.isPlaying;
+      saveSettings(s, s.isPlaying ? "Game Play: ON" : "Game Play: OFF");
+      renderUI();
+    }
+
+    function toggleAudioEnabled() {
+      const s = getSettings();
+      s.audioEnabled = !s.audioEnabled;
+      saveSettings(s, s.audioEnabled ? "MP3 Audio: ON" : "MP3 Audio: OFF");
+      renderUI();
+    }
+
+    function adjustNumber(field, delta, minVal) {
+      const s = getSettings();
+      let val = parseInt(s[field] || minVal, 10) + delta;
+      if (val < minVal) val = minVal;
+      s[field] = val;
+      if (field === 'roundNumber') {
+        s.lastCompletedRound = val - 1;
+      }
+      saveSettings(s);
+      renderUI();
+    }
+
+    function saveNumber(field, minVal) {
+      const s = getSettings();
+      let val = parseInt(document.getElementById(field).value, 10);
+      if (isNaN(val) || val < minVal) val = minVal;
+      s[field] = val;
+      if (field === 'roundNumber') {
+        s.lastCompletedRound = val - 1;
+      }
+      saveSettings(s);
+      renderUI();
+    }
+
+    function adjustParticipants(delta) {
+      const current = getParticipantCount();
+      setParticipantCount(current + delta);
+    }
+
+    function saveParticipantsManual() {
+      const val = parseInt(document.getElementById('totalParticipantsInput').value, 10);
+      setParticipantCount(isNaN(val) ? 0 : val);
+    }
+
+    function updateMarquee() {
+      const s = getSettings();
+      s.marqueeText = document.getElementById('marqueeInput').value;
+      saveSettings(s, "Marquee စာသား ပြောင်းလဲပြီးပါပြီ");
+    }
+
+    function uploadQuestionsTxt(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const rawText = e.target.result;
+        const cats = extractCategoriesFromTxt(rawText);
+        const s = getSettings();
+        if (s.selectedCategory !== 'ALL' && !cats.includes(s.selectedCategory)) {
+          s.selectedCategory = 'ALL';
+          localStorage.setItem('quiz_settings_v2', JSON.stringify(s));
+          syncChannel.postMessage({ type: 'SETTINGS_UPDATED', settings: s });
+        }
+        localStorage.setItem('quiz_questions_txt_raw', rawText);
+        localStorage.setItem('quiz_questions_txt_name', file.name);
+        document.getElementById('status_TXT').textContent = '✅ ' + file.name;
+        renderUI();
+        syncChannel.postMessage({ type: 'QUESTIONS_UPDATED', rawText: rawText });
+        showToast(file.name + " မေးခွန်းဖိုင်ကို သိမ်းဆည်းပြီးပါပြီ");
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function uploadAudio(event, key) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          localStorage.setItem('quiz_audio_' + key, e.target.result);
+          localStorage.setItem('quiz_audio_name_' + key, file.name);
+          document.getElementById('status_' + key).textContent = '✅ ' + file.name;
+          syncChannel.postMessage({ type: 'AUDIO_UPDATED', key: key });
+          showToast(file.name + " ကို ထည့်သွင်းပြီးပါပြီ");
+        } catch (err) {
+          alert("ဖိုင်ဆိုဒ် အရမ်းကြီးနေပါသည် (2MB အောက် MP3 ဖိုင်ကို သုံးပေးပါ)");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function testGift() {
+      const user = document.getElementById('testGiftUser').value || 'Mg Mg';
+      const gift = document.getElementById('testGiftName').value || 'Rose 🌹';
+      sendTestCommand('TEST_GIFT', { username: user, giftName: gift });
+    }
+
+    function sendTestCommand(action, payload = {}) {
+      const cmd = { action, payload, ts: Date.now() };
+      localStorage.setItem('quiz_remote_cmd', JSON.stringify(cmd));
+      syncChannel.postMessage({ type: 'COMMAND', ...cmd });
+      showToast("Command ပို့လိုက်ပါပြီ");
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (
+        e.key === 'quiz_settings_v2' ||
+        e.key === 'quiz_total_participants_count' ||
+        e.key === 'quiz_questions_txt_raw'
+      ) {
+        renderUI();
+      }
+    });
+
+    syncChannel.onmessage = (e) => {
+      if (
+        e.data.type === 'SETTINGS_UPDATED' ||
+        e.data.type === 'PARTICIPANTS_UPDATED' ||
+        e.data.type === 'QUESTIONS_UPDATED'
+      ) {
+        renderUI();
+      }
+    };
+
+    renderUI();
+  </script>
+</body>
+</html>
