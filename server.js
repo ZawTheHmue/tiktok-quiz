@@ -22,18 +22,28 @@ const TIKTOK_USERNAME = (process.env.TIKTOK_USERNAME || "")
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-app.get("/health", (req, res) => {
-  res.json({ ok: true, tiktokEnabled: Boolean(TIKTOK_USERNAME) });
+// /settings.html လို့ မှားရိုက်မိရင်လည်း မူလ Setting.html ဆီ ပွင့်စေရန်
+app.get("/settings.html", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "Setting.html"));
 });
 
-async function pushToFirebase(patchData) {
+// UptimeRobot / Render Health Check
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    ok: true,
+    tiktokEnabled: Boolean(TIKTOK_USERNAME),
+    timestamp: Date.now()
+  });
+});
+
+async function pushCommandToFirebase(commandObj) {
   if (typeof fetch !== "function") return;
   try {
     await fetch(FB_NODE_URL, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        ...patchData,
+        command: commandObj,
         updatedAt: Date.now()
       })
     });
@@ -44,12 +54,12 @@ async function pushToFirebase(patchData) {
 
 function startTikTokConnector(username) {
   if (!username) {
-    console.log("[Info] TIKTOK_USERNAME not set. Running web + Firebase mode.");
+    console.log("[Info] TIKTOK_USERNAME not set. Running Web + Firebase mode only.");
     return;
   }
 
   if (!TikTokLiveConnection) {
-    console.error("[TikTokLive] Could not load TikTokLiveConnection from package.");
+    console.error("[TikTokLive] Could not load TikTokLiveConnection.");
     return;
   }
 
@@ -82,6 +92,7 @@ function startTikTokConnector(username) {
     const rawComment =
       (msg && (msg.comment || (msg.common && msg.common.comment))) || "";
     const text = String(rawComment).trim().toUpperCase();
+
     if (text === "T" || text === "F") {
       const user = (msg && (msg.user || msg)) || {};
       const userId = String(user.userId || user.uniqueId || "guest");
@@ -89,16 +100,14 @@ function startTikTokConnector(username) {
       const avatarUrl =
         typeof msg.profilePictureUrl === "string" ? msg.profilePictureUrl : "";
 
-      await pushToFirebase({
-        command: {
-          action: "LIVE_VOTE",
-          ts: Date.now() + Math.floor(Math.random() * 1000),
-          payload: {
-            choice: text,
-            userId,
-            userName,
-            avatarUrl
-          }
+      await pushCommandToFirebase({
+        action: "LIVE_VOTE",
+        ts: Date.now() + Math.floor(Math.random() * 1000),
+        payload: {
+          choice: text,
+          userId,
+          userName,
+          avatarUrl
         }
       });
     }
@@ -117,14 +126,12 @@ function startTikTokConnector(username) {
     const count = Number((data && data.repeatCount) || 1);
     const label = count > 1 ? `${giftName} x${count}` : giftName;
 
-    await pushToFirebase({
-      command: {
-        action: "TEST_GIFT",
-        ts: Date.now() + Math.floor(Math.random() * 1000),
-        payload: {
-          username: usernameSender,
-          giftName: label
-        }
+    await pushCommandToFirebase({
+      action: "TEST_GIFT",
+      ts: Date.now() + Math.floor(Math.random() * 1000),
+      payload: {
+        username: usernameSender,
+        giftName: label
       }
     });
   });
