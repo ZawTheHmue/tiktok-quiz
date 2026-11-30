@@ -138,6 +138,10 @@
       background: linear-gradient(90deg, #f59e0b, #d97706);
       color: #0b0e17;
     }
+    button.success-btn {
+      background: linear-gradient(90deg, #10b981, #059669);
+      color: #fff;
+    }
     .audio-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -185,33 +189,35 @@
   <div class="panel">
     <div class="header">
       <div>
-        <h1>🎛️ Quiz Control Panel</h1>
-        <p>Setting.html — Cloud & Local Live Controller</p>
+        <h1>🎮 Quiz Control Panel</h1>
+        <p>Setting.html — Cloud & Live Controller</p>
       </div>
       <a class="open-live-btn" href="index.html" target="_blank">📺 Open index.html</a>
     </div>
 
     <div class="card">
-      <div class="card-title">⚡ Live Play & Audio Controls</div>
+      <div class="card-title">⚡ Live Play, Answer & Question Controls</div>
       <div class="toggle-row">
         <button id="playToggleBtn" class="toggle-btn" onclick="togglePlayState()">PLAY: ON</button>
         <button id="audioToggleBtn" class="toggle-btn" onclick="toggleAudioState()">MP3 AUDIO: ON</button>
       </div>
       <div class="btn-row">
-        <button class="action-btn warn-btn" onclick="skipToNextQuestion()">⏭️ Next Question / Round</button>
+        <button class="action-btn warn-btn" onclick="skipToNextQuestion()">⏭️ Next Question</button>
+        <button class="action-btn success-btn" onclick="revealCurrentAnswer()">💡 Reveal Answer</button>
+        <button class="action-btn secondary-btn" onclick="resetCurrentRound()">🔄 Reset Round</button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-title">📚 Category & Questions (.txt)</div>
       <div class="field">
-        <label for="categorySelect">ကဏ္ဍ ရွေးချယ်ရန် (Category)</label>
+        <label for="categorySelect">မေးခွန်း ခေါင်းစဉ် ရွေးချယ်ရန် (Category)</label>
         <select id="categorySelect" onchange="onCategoryChange()">
-          <option value="ALL">ကဏ္ဍအားလုံး (All Categories)</option>
+          <option value="ALL">ခေါင်းစဉ်အားလုံး / Random (All Categories)</option>
         </select>
       </div>
       <div class="field">
-        <label for="txtFileInput">မေးခွန်းဖိုင် (.txt) ထည့်သွင်းရန်</label>
+        <label for="txtFileInput">မေးခွန်းဖိုင် (.txt) တင်ရန် (Optional Override)</label>
         <input type="file" id="txtFileInput" accept=".txt,text/plain" onchange="uploadQuestionsTxt(event)" />
         <div class="hint" id="questionsSummary">
           Format: Category | Question | T or F | Explanation
@@ -220,55 +226,34 @@
     </div>
 
     <div class="card">
-      <div class="card-title">⏱️ Round, Rotation & Timer Settings</div>
+      <div class="card-title">⏱️ Round & Timer Settings</div>
       <div class="grid-2">
         <div class="field">
-          <label for="roundNumberInput">လက်ရှိ အကြိမ် (Round #)</label>
+          <label for="roundNumberInput">Round နံပါတ် (Round #)</label>
           <input type="number" id="roundNumberInput" min="1" value="1" />
         </div>
         <div class="field">
-          <label for="questionsPerRoundInput">တစ်ကြိမ် မေးခွန်းဦးရေ</label>
-          <input type="number" id="questionsPerRoundInput" min="1" max="50" value="5" />
+          <label for="questionTimeInput">မေးခွန်း အချိန် (စက္ကန့်)</label>
+          <input type="number" id="questionTimeInput" min="3" max="120" value="15" />
         </div>
         <div class="field">
-          <label for="questionTimeInput">မေးခွန်း ဖြေချိန် (စက္ကန့်)</label>
-          <input type="number" id="questionTimeInput" min="3" max="120" value="15" />
+          <label for="questionsPerRoundInput">တစ်ပတ် မေးခွန်းအရေအတွက်</label>
+          <input type="number" id="questionsPerRoundInput" min="1" max="50" value="5" />
         </div>
         <div class="field">
           <label for="answerTimeInput">အဖြေပြချိန် (စက္ကန့်)</label>
           <input type="number" id="answerTimeInput" min="2" max="60" value="5" />
         </div>
-        <div class="field">
-          <label for="rulesDurationInput">စည်းကမ်းချက် ပြချိန် (စက္ကန့်)</label>
-          <input type="number" id="rulesDurationInput" min="5" max="300" value="50" />
-        </div>
-        <div class="field">
-          <label for="participantsDurationInput">ပြိုင်ဖူးသူဦးရေ ပြချိန် (စက္ကန့်)</label>
-          <input type="number" id="participantsDurationInput" min="5" max="300" value="25" />
-        </div>
       </div>
 
       <div class="field">
-        <label for="marqueeInput">ပြေးနေမည့် စာတန်း (Marquee Text)</label>
+        <label for="marqueeInput">ပြေးစာသား (Marquee Text)</label>
         <textarea id="marqueeInput"></textarea>
       </div>
 
       <div class="btn-row">
         <button class="action-btn" onclick="applyFormSettings()">💾 Save & Sync Settings</button>
         <button class="action-btn secondary-btn" onclick="resetDefaultSettings()">↩️ Reset Default</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">👥 Participants Counter</div>
-      <div class="grid-2">
-        <div class="field">
-          <label for="participantsCountInput">ယခုထိ ယှဉ်ပြိုင်ခဲ့သူ ဦးရေ</label>
-          <input type="number" id="participantsCountInput" min="0" value="0" />
-        </div>
-        <div class="field" style="justify-content: flex-end;">
-          <button class="action-btn" onclick="applyParticipantCount()">Update Count</button>
-        </div>
       </div>
     </div>
 
@@ -280,7 +265,7 @@
         <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_VOTE', { choice: 'F' })">👎 Test Vote F</button>
       </div>
       <div class="btn-row">
-        <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_SOUND', { key: 'BG' })">🎵 Sound BG</button>
+        <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_SOUND', { key: 'BG' })">🎶 Sound BG</button>
         <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_SOUND', { key: 'C' })">⏱️ Sound C</button>
         <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_SOUND', { key: 'T' })">✅ Sound T</button>
         <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_SOUND', { key: 'F' })">❌ Sound F</button>
@@ -288,7 +273,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title">🔊 Custom MP3 Override (Local Browser)</div>
+      <div class="card-title">🎵 Custom MP3 Override (Local Browser)</div>
       <div class="audio-grid">
         <div class="audio-item">
           <strong>BG (bg.mp3)</strong>
@@ -320,15 +305,12 @@
     const defaultSettings = {
       isPlaying: true,
       audioEnabled: true,
-      selectedCategory: 'ALL',
-      roundNumber: 1,
-      lastCompletedRound: 0,
-      rulesDuration: 50,
-      participantsDuration: 25,
+      category: 'ALL',
+      round: 1,
+      duration: 15,
       questionsPerRound: 5,
-      questionTime: 15,
       answerTime: 5,
-      marqueeText: "✨ TikTok Live ဉာဏ်စမ်းပဟေဠိ ပြိုင်ပွဲမှ ကြိုဆိုပါတယ်! Comment မှာ T သို့မဟုတ် F ရိုက်ပြီး ပါဝင်ယှဉ်ပြိုင်နိုင်ပါတယ် ✨"
+      marquee: "Chat မှာ T (မှန်) သို့မဟုတ် F (မှား) ရိုက်ပြီး ပါဝင်ယှဉ်ပြိုင်ပါ!"
     };
 
     function showToast(msg) {
@@ -338,26 +320,46 @@
       setTimeout(() => el.classList.remove('show'), 1800);
     }
 
-    function getSettings() {
-      const raw = localStorage.getItem('quiz_settings_v2');
-      return raw ? { ...defaultSettings, ...JSON.parse(raw) } : { ...defaultSettings };
+    function normalizeSettings(raw) {
+      const obj = raw || {};
+      return {
+        ...defaultSettings,
+        ...obj,
+        category: obj.category || obj.selectedCategory || 'ALL',
+        round: Number(obj.round || obj.roundNumber || 1),
+        duration: Number(obj.duration || obj.questionTime || 15),
+        marquee: obj.marquee || obj.marqueeText || defaultSettings.marquee
+      };
     }
 
-    function getParticipantCount() {
-      return Math.max(0, parseInt(localStorage.getItem('quiz_total_participants_count') || '0', 10) || 0);
+    function getSettings() {
+      try {
+        const raw = localStorage.getItem('quiz_settings_v2');
+        return normalizeSettings(raw ? JSON.parse(raw) : {});
+      } catch (_) {
+        return { ...defaultSettings };
+      }
     }
 
     async function pushStateToFirebase(extra = {}) {
       try {
+        const s = getSettings();
         const payload = {
-          settings: getSettings(),
-          participantsCount: getParticipantCount(),
-          questionsRawText: localStorage.getItem("quiz_questions_txt_raw") || "",
+          settings: {
+            isPlaying: Boolean(s.isPlaying),
+            audioEnabled: Boolean(s.audioEnabled),
+            category: s.category || 'ALL',
+            round: Number(s.round || 1),
+            duration: Number(s.duration || 15),
+            questionsPerRound: Number(s.questionsPerRound || 5),
+            answerTime: Number(s.answerTime || 5),
+            marquee: s.marquee || defaultSettings.marquee
+          },
           updatedAt: Date.now(),
           ...extra
         };
         await fetch(FB_NODE_URL, {
-          method: "PUT",
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
@@ -366,20 +368,12 @@
       }
     }
 
-    function saveSettings(newSettings, notifyText = "သိမ်းဆည်းပြီးပါပြီ") {
-      localStorage.setItem('quiz_settings_v2', JSON.stringify(newSettings));
-      syncChannel.postMessage({ type: 'SETTINGS_UPDATED', settings: newSettings });
-      pushStateToFirebase({ settings: newSettings });
-      renderFormFromSettings(newSettings);
-      showToast(notifyText);
-    }
-
-    function setParticipantCount(count, notifyText = "ဖြေဆိုသူဦးရေ ပြင်ဆင်ပြီးပါပြီ") {
-      const cleanCount = Math.max(0, parseInt(count, 10) || 0);
-      localStorage.setItem('quiz_total_participants_count', String(cleanCount));
-      syncChannel.postMessage({ type: 'PARTICIPANTS_UPDATED', count: cleanCount });
-      pushStateToFirebase({ participantsCount: cleanCount });
-      document.getElementById('participantsCountInput').value = cleanCount;
+    function saveSettings(newSettings, notifyText = "ဆက်တင်များ သိမ်းဆည်းပြီးပါပြီ") {
+      const clean = normalizeSettings(newSettings);
+      localStorage.setItem('quiz_settings_v2', JSON.stringify(clean));
+      syncChannel.postMessage({ type: 'SETTINGS_UPDATED', settings: clean });
+      pushStateToFirebase({ settings: clean });
+      renderFormFromSettings(clean);
       showToast(notifyText);
     }
 
@@ -388,10 +382,11 @@
       localStorage.setItem('quiz_remote_cmd', JSON.stringify(cmd));
       syncChannel.postMessage({ type: 'COMMAND', ...cmd });
       pushStateToFirebase({ command: cmd });
-      showToast(`Sent: ${action}`);
+      showToast(`ပို့ပြီးပါပြီ: ${action}`);
     }
 
-    function renderFormFromSettings(s) {
+    function renderFormFromSettings(raw) {
+      const s = normalizeSettings(raw);
       const playBtn = document.getElementById('playToggleBtn');
       playBtn.textContent = s.isPlaying ? "PLAY: ON" : "PLAY: OFF";
       playBtn.className = `toggle-btn ${s.isPlaying ? 'active-on' : 'active-off'}`;
@@ -400,21 +395,18 @@
       audioBtn.textContent = s.audioEnabled ? "MP3 AUDIO: ON" : "MP3 AUDIO: OFF";
       audioBtn.className = `toggle-btn ${s.audioEnabled ? 'active-on' : 'active-off'}`;
 
-      document.getElementById('categorySelect').value = s.selectedCategory || 'ALL';
-      document.getElementById('roundNumberInput').value = s.roundNumber || 1;
+      document.getElementById('categorySelect').value = s.category || 'ALL';
+      document.getElementById('roundNumberInput').value = s.round || 1;
+      document.getElementById('questionTimeInput').value = s.duration || 15;
       document.getElementById('questionsPerRoundInput').value = s.questionsPerRound || 5;
-      document.getElementById('questionTimeInput').value = s.questionTime || 15;
       document.getElementById('answerTimeInput').value = s.answerTime || 5;
-      document.getElementById('rulesDurationInput').value = s.rulesDuration || 50;
-      document.getElementById('participantsDurationInput').value = s.participantsDuration || 25;
-      document.getElementById('marqueeInput').value = s.marqueeText || '';
-      document.getElementById('participantsCountInput').value = getParticipantCount();
+      document.getElementById('marqueeInput').value = s.marquee || '';
     }
 
     function togglePlayState() {
       const s = getSettings();
       s.isPlaying = !s.isPlaying;
-      saveSettings(s, s.isPlaying ? "Game Play: ON" : "Game Play: OFF");
+      saveSettings(s, s.isPlaying ? "Play: ON" : "Play: OFF");
     }
 
     function toggleAudioState() {
@@ -424,26 +416,33 @@
     }
 
     function skipToNextQuestion() {
-      sendTestCommand('NEXT_Q', {});
+      const s = getSettings();
+      sendTestCommand('NEXT_QUESTION', { category: s.category || 'ALL' });
+    }
+
+    function revealCurrentAnswer() {
+      sendTestCommand('REVEAL_ANSWER', {});
+    }
+
+    function resetCurrentRound() {
+      sendTestCommand('RESET_ROUND', {});
     }
 
     function onCategoryChange() {
       const s = getSettings();
-      s.selectedCategory = document.getElementById('categorySelect').value;
-      saveSettings(s, `ကဏ္ဍ ပြောင်းပြီးပါပြီ: ${s.selectedCategory}`);
+      s.category = document.getElementById('categorySelect').value;
+      saveSettings(s, `ခေါင်းစဉ် ပြောင်းလဲပြီးပါပြီ: ${s.category}`);
     }
 
     function applyFormSettings() {
       const s = getSettings();
       const updated = {
         ...s,
-        roundNumber: Math.max(1, parseInt(document.getElementById('roundNumberInput').value, 10) || 1),
+        round: Math.max(1, parseInt(document.getElementById('roundNumberInput').value, 10) || 1),
+        duration: Math.max(3, parseInt(document.getElementById('questionTimeInput').value, 10) || 15),
         questionsPerRound: Math.max(1, parseInt(document.getElementById('questionsPerRoundInput').value, 10) || 5),
-        questionTime: Math.max(3, parseInt(document.getElementById('questionTimeInput').value, 10) || 15),
         answerTime: Math.max(2, parseInt(document.getElementById('answerTimeInput').value, 10) || 5),
-        rulesDuration: Math.max(5, parseInt(document.getElementById('rulesDurationInput').value, 10) || 50),
-        participantsDuration: Math.max(5, parseInt(document.getElementById('participantsDurationInput').value, 10) || 25),
-        marqueeText: document.getElementById('marqueeInput').value.trim() || defaultSettings.marqueeText
+        marquee: document.getElementById('marqueeInput').value.trim() || defaultSettings.marquee
       };
       saveSettings(updated, "Settings သိမ်းဆည်းပြီးပါပြီ");
     }
@@ -452,14 +451,9 @@
       saveSettings({ ...defaultSettings }, "Default Settings ပြန်ညှိပြီးပါပြီ");
     }
 
-    function applyParticipantCount() {
-      const val = document.getElementById('participantsCountInput').value;
-      setParticipantCount(val, "ပြိုင်ဖူးသူဦးရေ Update ဖြစ်ပါပြီ");
-    }
-
     function populateCategoriesFromText(rawText) {
       const select = document.getElementById('categorySelect');
-      const currentVal = getSettings().selectedCategory || 'ALL';
+      const currentVal = getSettings().category || 'ALL';
       const cats = new Set();
 
       if (rawText) {
@@ -471,7 +465,7 @@
         });
       }
 
-      select.innerHTML = '<option value="ALL">ကဏ္ဍအားလုံး (All Categories)</option>';
+      select.innerHTML = '<option value="ALL">ခေါင်းစဉ်အားလုံး / Random (All Categories)</option>';
       [...cats].forEach(cat => {
         const opt = document.createElement('option');
         opt.value = cat;
@@ -490,7 +484,7 @@
         : 0;
 
       document.getElementById('questionsSummary').textContent =
-        qCount > 0 ? `Loaded ${qCount} questions across ${cats.size} categories.` : "Using fallback/questions.txt questions.";
+        qCount > 0 ? `Loaded ${qCount} items across ${cats.size} categories.` : "Using questions.txt items.";
     }
 
     function uploadQuestionsTxt(event) {
@@ -503,7 +497,7 @@
         populateCategoriesFromText(rawText);
         syncChannel.postMessage({ type: 'QUESTIONS_UPDATED', rawText });
         pushStateToFirebase({ questionsRawText: rawText });
-        showToast(".txt မေးခွန်းဖိုင် တင်ပြီးပါပြီ");
+        showToast(".txt ဖိုင် တင်ပြီးပါပြီ");
       };
       reader.readAsText(file);
     }
@@ -516,9 +510,9 @@
         try {
           localStorage.setItem('quiz_audio_' + key, String(e.target.result || ''));
           syncChannel.postMessage({ type: 'AUDIO_UPDATED', key });
-          showToast(`${key} MP3 ချိတ်ဆက်ပြီးပါပြီ`);
-        } catch (err) {
-          showToast("ဖိုင်ဆိုဒ်ကြီးနေပါသည် (Repo ထဲ .mp3 တင်သုံးပါ)");
+          showToast(`${key} MP3 သိမ်းဆည်းပြီးပါပြီ`);
+        } catch (_) {
+          showToast("ဖိုင်ဆိုက်ကြီးနေပါသည် (Repo ထဲက .mp3 ဖိုင်ကို သုံးပါ)");
         }
       };
       reader.readAsDataURL(file);
@@ -526,10 +520,8 @@
 
     syncChannel.onmessage = (event) => {
       const msg = event.data;
-      if (msg.type === 'SETTINGS_UPDATED' && msg.settings) {
+      if (msg && msg.type === 'SETTINGS_UPDATED' && msg.settings) {
         renderFormFromSettings(msg.settings);
-      } else if (msg.type === 'PARTICIPANTS_UPDATED') {
-        document.getElementById('participantsCountInput').value = msg.count;
       }
     };
 
@@ -542,7 +534,7 @@
         try {
           const res = await fetch('questions.txt?t=' + Date.now());
           if (res.ok) txtContent = await res.text();
-        } catch (e) {}
+        } catch (_) {}
       }
       populateCategoriesFromText(txtContent);
     });
