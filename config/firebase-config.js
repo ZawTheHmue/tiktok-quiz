@@ -1,13 +1,13 @@
 (() => {
-  // Replace these values with your actual Firebase Realtime Database project config
   const firebaseConfig = {
-    apiKey: "YOUR_FIREBASE_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyC1DDT48IySP6EjKgw790BYK_aOATYSe2g",
+    authDomain: "project-72abc263-05cc-46bf-849.firebaseapp.com",
+    databaseURL: "https://project-72abc263-05cc-46bf-849-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "project-72abc263-05cc-46bf-849",
+    storageBucket: "project-72abc263-05cc-46bf-849.firebasestorage.app",
+    messagingSenderId: "887626141671",
+    appId: "1:887626141671:web:8a4b8ccd442ea03bd4b742",
+    measurementId: "G-HQM3DX36SP"
   };
 
   let db = null;
