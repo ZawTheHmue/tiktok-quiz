@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TikTok Live True / False Quiz Overlay</title>
+  <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --panel-bg: rgba(10, 15, 29, 0.9);
@@ -21,7 +22,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: "Pyidaungsu", "Noto Sans Myanmar", system-ui, -apple-system, sans-serif;
+      font-family: "Poppins", "Padauk", "Pyidaungsu", system-ui, -apple-system, sans-serif;
     }
 
     html, body {
@@ -359,6 +360,7 @@
     const FIREBASE_DB_URL =
       "https://tiktok-quiz-sync-default-rtdb.asia-southeast1.firebasedatabase.app";
     const FB_NODE_URL = `${FIREBASE_DB_URL}/tiktok_quiz_sync.json`;
+    const syncChannel = new BroadcastChannel("tiktok_quiz_sync");
 
     const FALLBACK_ITEMS = [
       {
@@ -396,7 +398,10 @@
       round: 1,
       category: "ALL",
       duration: 15,
+      questionsPerRound: 5,
+      answerTime: 5,
       isPlaying: true,
+      audioEnabled: true,
       marquee: "Chat မှာ T (မှန်) သို့မဟုတ် F (မှား) ရိုက်ပြီး ပါဝင်ယှဉ်ပြိုင်ပါ!"
     };
 
@@ -408,9 +413,41 @@
     let roundScores = new Map();
     let participantsSet = new Set();
     let lastProcessedCommandTs = 0;
+    let isPolling = false;
     let giftTimeout = null;
+    let revealAutoNextTimeout = null;
+
+    function applyAudioOverride(audioId, storageKey) {
+      const el = document.getElementById(audioId);
+      if (!el) return;
+      const customData = localStorage.getItem(storageKey);
+      if (customData) {
+        el.src = customData;
+      }
+    }
+
+    function syncAllAudioOverrides() {
+      applyAudioOverride("sndBg", "quiz_audio_BG");
+      applyAudioOverride("sndCountdown", "quiz_audio_C");
+      applyAudioOverride("sndTrue", "quiz_audio_T");
+      applyAudioOverride("sndFalse", "quiz_audio_F");
+    }
+
+    function updateBgAudioState() {
+      const bgEl = document.getElementById("sndBg");
+      if (!bgEl) return;
+      if (!appSettings.audioEnabled || !appSettings.isPlaying) {
+        bgEl.pause();
+        return;
+      }
+      try {
+        const p = bgEl.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch (_) {}
+    }
 
     function playCue(audioId) {
+      if (!appSettings.audioEnabled) return;
       const el = document.getElementById(audioId);
       if (!el) return;
       try {
@@ -420,11 +457,31 @@
       } catch (_) {}
     }
 
+    function playSoundKey(key) {
+      const k = String(key || "").toUpperCase();
+      if (k === "BG") {
+        const bgEl = document.getElementById("sndBg");
+        if (!bgEl || !appSettings.audioEnabled) return;
+        if (bgEl.paused) {
+          const p = bgEl.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } else {
+          bgEl.pause();
+        }
+      } else if (k === "C") {
+        playCue("sndCountdown");
+      } else if (k === "T") {
+        playCue("sndTrue");
+      } else if (k === "F") {
+        playCue("sndFalse");
+      }
+    }
+
     function parseQuestionsText(rawText) {
       const lines = (rawText || "")
         .split(/\r?\n/)
         .map((l) => l.trim())
-        .filter(Boolean);
+        .filter((l) => l && !l.startsWith("#"));
 
       const parsed = [];
       for (const line of lines) {
@@ -442,9 +499,22 @@
       return parsed.length > 0 ? parsed : FALLBACK_ITEMS;
     }
 
-    async function loadQuestions() {
+    async function loadQuestions(customRawText = "") {
+      if (customRawText && customRawText.trim()) {
+        allQuestions = parseQuestionsText(customRawText);
+        selectNextQuestion(appSettings.category);
+        return;
+      }
+
+      const localOverride = localStorage.getItem("quiz_questions_txt_raw");
+      if (localOverride && localOverride.trim()) {
+        allQuestions = parseQuestionsText(localOverride);
+        selectNextQuestion(appSettings.category);
+        return;
+      }
+
       try {
-        const res = await fetch("questions.txt", { cache: "no-store" });
+        const res = await fetch("questions.txt?t=" + Date.now(), { cache: "no-store" });
         if (!res.ok) throw new Error("Failed to fetch questions.txt");
         const text = await res.text();
         allQuestions = parseQuestionsText(text);
@@ -504,22 +574,29 @@
     }
 
     function selectNextQuestion(categoryOverride) {
+      if (revealAutoNextTimeout) {
+        clearTimeout(revealAutoNextTimeout);
+        revealAutoNextTimeout = null;
+      }
+
       const cat = categoryOverride || appSettings.category || "ALL";
       currentQuestion = pickBalancedQuestion(allQuestions, cat);
       currentPhase = appSettings.isPlaying ? "QUESTION" : "PAUSED";
-      timeLeft = Number(appSettings.duration) || 15;
+      timeLeft = Math.max(3, Number(appSettings.duration) || 15);
       votesT = 0;
       votesF = 0;
       roundVotes.clear();
       document.getElementById("explanationBox").classList.remove("visible");
       renderAll();
+      updateBgAudioState();
+
       if (appSettings.isPlaying) {
         playCue("sndCountdown");
       }
     }
 
     function revealAnswer() {
-      if (!currentQuestion) return;
+      if (!currentQuestion || currentPhase === "REVEAL") return;
       currentPhase = "REVEAL";
       const correctAns = (currentQuestion.answer || "T").toUpperCase();
 
@@ -536,6 +613,15 @@
       document.getElementById("explanationBox").classList.add("visible");
       renderAll();
       playCue(correctAns === "T" ? "sndTrue" : "sndFalse");
+
+      const ansSec = Math.max(2, Number(appSettings.answerTime) || 5);
+      if (appSettings.isPlaying) {
+        revealAutoNextTimeout = setTimeout(() => {
+          if (appSettings.isPlaying && currentPhase === "REVEAL") {
+            selectNextQuestion(appSettings.category);
+          }
+        }, ansSec * 1000);
+      }
     }
 
     function addVote(choice, userId, userName, _avatarUrl = "") {
@@ -644,11 +730,41 @@
       renderVotesAndLeaderboard();
     }
 
+    function applySettingsPatch(rawPatch) {
+      if (!rawPatch || typeof rawPatch !== "object") return;
+      const prevCategory = appSettings.category;
+      appSettings = {
+        ...appSettings,
+        ...rawPatch,
+        category: rawPatch.category || rawPatch.selectedCategory || appSettings.category,
+        round: Number(rawPatch.round || rawPatch.roundNumber || appSettings.round || 1),
+        duration: Number(rawPatch.duration || rawPatch.questionTime || appSettings.duration || 15),
+        marquee: rawPatch.marquee || rawPatch.marqueeText || appSettings.marquee
+      };
+
+      if (currentPhase === "PAUSED" && appSettings.isPlaying) {
+        currentPhase = "QUESTION";
+        if (timeLeft <= 0) {
+          timeLeft = Math.max(3, Number(appSettings.duration) || 15);
+        }
+      } else if (!appSettings.isPlaying && currentPhase !== "REVEAL") {
+        currentPhase = "PAUSED";
+      }
+
+      if (rawPatch.category && rawPatch.category !== prevCategory) {
+        selectNextQuestion(appSettings.category);
+        return;
+      }
+
+      updateBgAudioState();
+      renderAll();
+    }
+
     function handleRemoteCommand(cmd) {
       if (!cmd || !cmd.ts || cmd.ts <= lastProcessedCommandTs) return;
       lastProcessedCommandTs = cmd.ts;
 
-      if (cmd.action === "NEXT_QUESTION") {
+      if (cmd.action === "NEXT_QUESTION" || cmd.action === "NEXT_Q") {
         if (cmd.payload && cmd.payload.category) {
           appSettings.category = cmd.payload.category;
         }
@@ -663,6 +779,8 @@
         simulateRandomVote(cmd.payload && cmd.payload.choice);
       } else if (cmd.action === "TEST_GIFT" && cmd.payload) {
         showGiftNotification(cmd.payload.username, cmd.payload.giftName);
+      } else if (cmd.action === "TEST_SOUND" && cmd.payload) {
+        playSoundKey(cmd.payload.key);
       } else if (cmd.action === "LIVE_VOTE" && cmd.payload) {
         addVote(
           cmd.payload.choice,
@@ -674,27 +792,48 @@
     }
 
     async function pullFirebaseState() {
+      if (isPolling) return;
+      isPolling = true;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+
       try {
-        const res = await fetch(FB_NODE_URL, { cache: "no-store" });
+        const res = await fetch(FB_NODE_URL, {
+          cache: "no-store",
+          signal: controller.signal
+        });
         if (!res.ok) return;
         const data = await res.json();
         if (!data) return;
 
         if (data.settings) {
-          appSettings = { ...appSettings, ...data.settings };
-          if (currentPhase === "PAUSED" && appSettings.isPlaying) {
-            currentPhase = "QUESTION";
-          } else if (!appSettings.isPlaying && currentPhase !== "REVEAL") {
-            currentPhase = "PAUSED";
-          }
-          renderAll();
+          applySettingsPatch(data.settings);
         }
 
         if (data.command) {
           handleRemoteCommand(data.command);
         }
-      } catch (_) {}
+      } catch (_) {
+        // Ignore transient network timeouts to prevent freeze
+      } finally {
+        clearTimeout(timeoutId);
+        isPolling = false;
+      }
     }
+
+    syncChannel.onmessage = (event) => {
+      const msg = event.data;
+      if (!msg) return;
+      if (msg.type === "SETTINGS_UPDATED" && msg.settings) {
+        applySettingsPatch(msg.settings);
+      } else if (msg.type === "COMMAND") {
+        handleRemoteCommand(msg);
+      } else if (msg.type === "QUESTIONS_UPDATED") {
+        loadQuestions(msg.rawText || "");
+      } else if (msg.type === "AUDIO_UPDATED") {
+        syncAllAudioOverrides();
+      }
+    };
 
     setInterval(() => {
       if (appSettings.isPlaying && currentPhase === "QUESTION") {
@@ -709,8 +848,9 @@
       }
     }, 1000);
 
-    setInterval(pullFirebaseState, 1500);
+    setInterval(pullFirebaseState, 1200);
 
+    syncAllAudioOverrides();
     loadQuestions().then(pullFirebaseState);
   </script>
 </body>
