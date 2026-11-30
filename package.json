@@ -1,7 +1,7 @@
 {
   "name": "tiktok-live-quiz-game",
   "version": "1.0.0",
-  "description": "TikTok Live True/False Quiz overlay and controller on Render",
+  "description": "TikTok Live True/False Quiz Server on Render",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
