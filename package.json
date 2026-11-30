@@ -1,16 +1,13 @@
 {
-  "name": "tiktok-live-quiz-game",
+  "name": "tiktok-quiz-live",
   "version": "1.0.0",
-  "description": "TikTok Live True/False Quiz Server on Render",
+  "description": "TikTok Live Quiz Control and Display System with Firebase Realtime Sync",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
-  },
-  "engines": {
-    "node": ">=18.0.0"
+    "start": "node server.js",
+    "dev": "node server.js"
   },
   "dependencies": {
-    "express": "^4.19.2",
-    "tiktok-live-connector": "^2.5.0"
+    "express": "^4.21.0"
   }
 }
