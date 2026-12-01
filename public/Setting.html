@@ -3,100 +3,549 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quiz Control Panel - setting.html</title>
-  <link rel="stylesheet" href="/client/css/styles.css" />
+  <title>Quiz Control Panel (Setting.html)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', 'Padauk', sans-serif; }
+    body {
+      background: #0b0e17;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 18px 14px 40px;
+      display: flex;
+      justify-content: center;
+    }
+    .panel {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .header {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(236, 72, 153, 0.2));
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .header h1 { font-size: 17px; color: #fde047; }
+    .header p { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+    .open-live-btn {
+      text-decoration: none;
+      background: linear-gradient(90deg, #00c6ff, #0072ff);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    .card {
+      background: rgba(18, 22, 38, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #38bdf8;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding-bottom: 6px;
+    }
+    .toggle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .toggle-btn {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      color: #e2e8f0;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toggle-btn.active-on {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #6ee7b7;
+      color: #fff;
+    }
+    .toggle-btn.active-off {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      border-color: #fca5a5;
+      color: #fff;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 12px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: #fff;
+      font-size: 13.5px;
+    }
+    .field textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button.action-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(90deg, #8b5cf6, #ec4899);
+    }
+    button.secondary-btn {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    button.warn-btn {
+      background: linear-gradient(90deg, #f59e0b, #d97706);
+      color: #0b0e17;
+    }
+    .audio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .audio-item {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+    .audio-item input[type="file"] {
+      font-size: 11px;
+      width: 100%;
+    }
+    .status-toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #06281e;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 99;
+    }
+    .status-toast.show { opacity: 1; }
+    .hint {
+      font-size: 11.5px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+  </style>
 </head>
 <body>
-  <div class="panel-container">
-    <header class="panel-header">
-      <h1>Quiz Live Control Panel</h1>
-      <div class="room-bar">
-        <label for="roomIdInput">Room ID:</label>
-        <input id="roomIdInput" type="text" value="default-room" />
-        <button id="connectBtn" type="button">Connect / Sync</button>
-        <span id="syncStatus" class="status-badge">Ready</span>
+  <div class="panel">
+    <div class="header">
+      <div>
+        <h1>馃帥锔� Quiz Control Panel</h1>
+        <p>Setting.html 鈥� Cloud & Local Live Controller</p>
       </div>
-    </header>
+      <a class="open-live-btn" href="index.html" target="_blank">馃摵 Open index.html</a>
+    </div>
 
-    <section class="card">
-      <h2>Question Selection & Flow</h2>
-      <div class="row">
-        <label for="modeSelect">Selection Mode:</label>
-        <select id="modeSelect">
-          <option value="balanced-random">Balanced Random (Anti-Streak T/F)</option>
-          <option value="balanced-topic">Balanced By Topic (Anti-Streak T/F)</option>
+    <div class="card">
+      <div class="card-title">鈿� Live Play & Audio Controls</div>
+      <div class="toggle-row">
+        <button id="playToggleBtn" class="toggle-btn" onclick="togglePlayState()">PLAY: ON</button>
+        <button id="audioToggleBtn" class="toggle-btn" onclick="toggleAudioState()">MP3 AUDIO: ON</button>
+      </div>
+      <div class="btn-row">
+        <button class="action-btn warn-btn" onclick="skipToNextQuestion()">鈴笍 Next Question / Round</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">馃摎 Category & Questions (.txt)</div>
+      <div class="field">
+        <label for="categorySelect">醼�醼忈�贯�� 醼涐�结�贬�羔�佱�会�氠�横�涐�斸�� (Category)</label>
+        <select id="categorySelect" onchange="onCategoryChange()">
+          <option value="ALL">醼�醼忈�贯�嶀�♂��羔�溼��夺�� (All Categories)</option>
         </select>
+      </div>
+      <div class="field">
+        <label for="txtFileInput">醼欋�贬�羔�佱�结�斸�横�羔�栣���勧�� (.txt) 醼戓�娽�丰�横�炨�结�勧�横�羔�涐�斸��</label>
+        <input type="file" id="txtFileInput" accept=".txt,text/plain" onchange="uploadQuestionsTxt(event)" />
+        <div class="hint" id="questionsSummary">
+          Format: Category | Question | T or F | Explanation
+        </div>
+      </div>
+    </div>
 
-        <label for="topicSelect">Topic:</label>
-        <select id="topicSelect">
-          <option value="ALL">All Topics</option>
-        </select>
-      </div>
-      <div class="btn-group">
-        <button id="loadQuestionsBtn" type="button">Reload Questions</button>
-        <button id="nextQuestionBtn" type="button" class="primary">Next Question</button>
-        <button id="startTimerBtn" type="button">Start Countdown</button>
-        <button id="revealAnswerBtn" type="button">Reveal Answer</button>
-        <button id="resetGameBtn" type="button" class="danger">Reset Game</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>MP3 Sound Controls (Default: /bg.mp3, /c.mp3, /t.mp3, /f.mp3)</h2>
-      <div class="sound-row">
-        <span class="sound-label">Sound BG (bg.mp3):</span>
-        <button id="bgToggleBtn" type="button">BG: ON</button>
-        <button id="playBgBtn" type="button">Play BG</button>
-        <button id="stopBgBtn" type="button">Stop BG</button>
-      </div>
-      <div class="btn-group">
-        <button id="playCBtn" type="button">Sound C (c.mp3)</button>
-        <button id="playTBtn" type="button">Sound T (t.mp3)</button>
-        <button id="playFBtn" type="button">Sound F (f.mp3)</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Custom MP3 Override</h2>
+    <div class="card">
+      <div class="card-title">鈴憋笍 Round, Rotation & Timer Settings</div>
       <div class="grid-2">
-        <div>
-          <label for="overrideBgInput">Override BG MP3 URL:</label>
-          <input id="overrideBgInput" type="text" placeholder="/bg.mp3" />
+        <div class="field">
+          <label for="roundNumberInput">醼溼��醼横�涐�踞�� 醼♂��醼坚��欋�� (Round #)</label>
+          <input type="number" id="roundNumberInput" min="1" value="1" />
         </div>
-        <div>
-          <label for="overrideCInput">Override Countdown MP3 URL:</label>
-          <input id="overrideCInput" type="text" placeholder="/c.mp3" />
+        <div class="field">
+          <label for="questionsPerRoundInput">醼愥�呩�横��醼坚��欋�� 醼欋�贬�羔�佱�结�斸�横�羔�︶�羔�涐��</label>
+          <input type="number" id="questionsPerRoundInput" min="1" max="50" value="5" />
         </div>
-        <div>
-          <label for="overrideTInput">Override True MP3 URL:</label>
-          <input id="overrideTInput" type="text" placeholder="/t.mp3" />
+        <div class="field">
+          <label for="questionTimeInput">醼欋�贬�羔�佱�结�斸�横�� 醼栣�坚�贬�佱�会��斸�� (醼呩��醼贯��醼斸�丰��)</label>
+          <input type="number" id="questionTimeInput" min="3" max="120" value="15" />
         </div>
-        <div>
-          <label for="overrideFInput">Override False MP3 URL:</label>
-          <input id="overrideFInput" type="text" placeholder="/f.mp3" />
+        <div class="field">
+          <label for="answerTimeInput">醼♂�栣�坚�贬�曖�坚�佱�会��斸�� (醼呩��醼贯��醼斸�丰��)</label>
+          <input type="number" id="answerTimeInput" min="2" max="60" value="5" />
+        </div>
+        <div class="field">
+          <label for="rulesDurationInput">醼呩�娽�横�羔��醼欋�横�羔�佱�会��醼� 醼曖�坚�佱�会��斸�� (醼呩��醼贯��醼斸�丰��)</label>
+          <input type="number" id="rulesDurationInput" min="5" max="300" value="50" />
+        </div>
+        <div class="field">
+          <label for="participantsDurationInput">醼曖�坚���勧�横�栣�搬�羔�炨�搬�︶�羔�涐�� 醼曖�坚�佱�会��斸�� (醼呩��醼贯��醼斸�丰��)</label>
+          <input type="number" id="participantsDurationInput" min="5" max="300" value="25" />
         </div>
       </div>
-      <div class="btn-group">
-        <button id="applyOverrideBtn" type="button">Apply Custom MP3</button>
-        <button id="clearOverrideBtn" type="button">Reset to Default MP3</button>
-      </div>
-    </section>
 
-    <section class="card">
-      <h2>Test Triggers</h2>
-      <div class="btn-group">
-        <button id="testGiftBtn" type="button">Test Gift</button>
-        <button id="testVoteTBtn" type="button">Test Vote T</button>
-        <button id="testVoteFBtn" type="button">Test Vote F</button>
+      <div class="field">
+        <label for="marqueeInput">醼曖�坚�贬�羔�斸�贬�欋�娽�丰�� 醼呩��愥�斸�横�� (Marquee Text)</label>
+        <textarea id="marqueeInput"></textarea>
       </div>
-    </section>
+
+      <div class="btn-row">
+        <button class="action-btn" onclick="applyFormSettings()">馃捑 Save & Sync Settings</button>
+        <button class="action-btn secondary-btn" onclick="resetDefaultSettings()">鈫╋笍 Reset Default</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">馃懃 Participants Counter</div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="participantsCountInput">醼氠�佱��戓�� 醼氠�踞�夅�横�曖�坚���勧�横�佱�册�丰�炨�� 醼︶�羔�涐��</label>
+          <input type="number" id="participantsCountInput" min="0" value="0" />
+        </div>
+        <div class="field" style="justify-content: flex-end;">
+          <button class="action-btn" onclick="applyParticipantCount()">Update Count</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">馃И Test Triggers (Gift, Vote & Sound)</div>
+      <div class="btn-row">
+        <button class="action-btn" onclick="sendTestCommand('TEST_GIFT', { username: 'Ko Zaw', giftName: 'Rose 馃尮' })">馃巵 Test Gift</button>
+        <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_VOTE', { choice: 'T' })">馃憤 Test Vote T</button>
+        <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_VOTE', { choice: 'F' })">馃憥 Test Vote F</button>
+      </div>
+      <div class="btn-row">
+        <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_SOUND', { key: 'BG' })">馃幍 Sound BG</button>
+        <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_SOUND', { key: 'C' })">鈴憋笍 Sound C</button>
+        <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_SOUND', { key: 'T' })">鉁� Sound T</button>
+        <button class="action-btn secondary-btn" onclick="sendTestCommand('TEST_SOUND', { key: 'F' })">鉂� Sound F</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">馃攰 Custom MP3 Override (Local Browser)</div>
+      <div class="audio-grid">
+        <div class="audio-item">
+          <strong>BG (bg.mp3)</strong>
+          <input type="file" accept="audio/*" onchange="uploadAudioFile('BG', event)" />
+        </div>
+        <div class="audio-item">
+          <strong>Countdown (c.mp3)</strong>
+          <input type="file" accept="audio/*" onchange="uploadAudioFile('C', event)" />
+        </div>
+        <div class="audio-item">
+          <strong>True (t.mp3)</strong>
+          <input type="file" accept="audio/*" onchange="uploadAudioFile('T', event)" />
+        </div>
+        <div class="audio-item">
+          <strong>False (f.mp3)</strong>
+          <input type="file" accept="audio/*" onchange="uploadAudioFile('F', event)" />
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- Firebase Compat SDKs (optional: works seamlessly with local sync even if not configured yet) -->
-  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-database-compat.js"></script>
-  <script src="/config/firebase-config.js"></script>
-  <script src="/client/js/sync.js"></script>
-  <script src="/client/js/controls.js"></script>
+  <div class="status-toast" id="toast">Saved</div>
+
+  <script>
+    const FIREBASE_DB_URL = "https://tiktok-quiz-sync-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const FB_NODE_URL = `${FIREBASE_DB_URL}/tiktok_quiz_sync.json`;
+    const syncChannel = new BroadcastChannel('tiktok_quiz_sync');
+
+    const defaultSettings = {
+      isPlaying: true,
+      audioEnabled: true,
+      selectedCategory: 'ALL',
+      roundNumber: 1,
+      lastCompletedRound: 0,
+      rulesDuration: 50,
+      participantsDuration: 25,
+      questionsPerRound: 5,
+      questionTime: 15,
+      answerTime: 5,
+      marqueeText: "鉁� TikTok Live 醼夅��忈�横�呩�欋�横�羔�曖�熱�贬�犪�� 醼曖�坚���勧�横�曖�结�册�欋�� 醼�醼坚���嗎���曖��愥�氠��! Comment 醼欋�踞�� T 醼炨���丰�欋�熱��愥�� F 醼涐����醼横�曖�坚��� 醼曖��濁�勧�横�氠�踞�夅�横�曖�坚���勧�横�斸���勧�横�曖��愥�氠�� 鉁�"
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 1800);
+    }
+
+    function getSettings() {
+      const raw = localStorage.getItem('quiz_settings_v2');
+      return raw ? { ...defaultSettings, ...JSON.parse(raw) } : { ...defaultSettings };
+    }
+
+    function getParticipantCount() {
+      return Math.max(0, parseInt(localStorage.getItem('quiz_total_participants_count') || '0', 10) || 0);
+    }
+
+    async function pushStateToFirebase(extra = {}) {
+      try {
+        const payload = {
+          settings: getSettings(),
+          participantsCount: getParticipantCount(),
+          questionsRawText: localStorage.getItem("quiz_questions_txt_raw") || "",
+          updatedAt: Date.now(),
+          ...extra
+        };
+        await fetch(FB_NODE_URL, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.warn("Firebase push failed:", err);
+      }
+    }
+
+    function saveSettings(newSettings, notifyText = "醼炨��欋�横�羔�嗎�娽�横�羔�曖�坚��羔�曖��曖�坚��") {
+      localStorage.setItem('quiz_settings_v2', JSON.stringify(newSettings));
+      syncChannel.postMessage({ type: 'SETTINGS_UPDATED', settings: newSettings });
+      pushStateToFirebase({ settings: newSettings });
+      renderFormFromSettings(newSettings);
+      showToast(notifyText);
+    }
+
+    function setParticipantCount(count, notifyText = "醼栣�坚�贬�嗎���炨�搬�︶�羔�涐�� 醼曖�坚�勧�横�嗎�勧�横�曖�坚��羔�曖��曖�坚��") {
+      const cleanCount = Math.max(0, parseInt(count, 10) || 0);
+      localStorage.setItem('quiz_total_participants_count', String(cleanCount));
+      syncChannel.postMessage({ type: 'PARTICIPANTS_UPDATED', count: cleanCount });
+      pushStateToFirebase({ participantsCount: cleanCount });
+      document.getElementById('participantsCountInput').value = cleanCount;
+      showToast(notifyText);
+    }
+
+    function sendTestCommand(action, payload = {}) {
+      const cmd = { action, payload, ts: Date.now() };
+      localStorage.setItem('quiz_remote_cmd', JSON.stringify(cmd));
+      syncChannel.postMessage({ type: 'COMMAND', ...cmd });
+      pushStateToFirebase({ command: cmd });
+      showToast(`Sent: ${action}`);
+    }
+
+    function renderFormFromSettings(s) {
+      const playBtn = document.getElementById('playToggleBtn');
+      playBtn.textContent = s.isPlaying ? "PLAY: ON" : "PLAY: OFF";
+      playBtn.className = `toggle-btn ${s.isPlaying ? 'active-on' : 'active-off'}`;
+
+      const audioBtn = document.getElementById('audioToggleBtn');
+      audioBtn.textContent = s.audioEnabled ? "MP3 AUDIO: ON" : "MP3 AUDIO: OFF";
+      audioBtn.className = `toggle-btn ${s.audioEnabled ? 'active-on' : 'active-off'}`;
+
+      document.getElementById('categorySelect').value = s.selectedCategory || 'ALL';
+      document.getElementById('roundNumberInput').value = s.roundNumber || 1;
+      document.getElementById('questionsPerRoundInput').value = s.questionsPerRound || 5;
+      document.getElementById('questionTimeInput').value = s.questionTime || 15;
+      document.getElementById('answerTimeInput').value = s.answerTime || 5;
+      document.getElementById('rulesDurationInput').value = s.rulesDuration || 50;
+      document.getElementById('participantsDurationInput').value = s.participantsDuration || 25;
+      document.getElementById('marqueeInput').value = s.marqueeText || '';
+      document.getElementById('participantsCountInput').value = getParticipantCount();
+    }
+
+    function togglePlayState() {
+      const s = getSettings();
+      s.isPlaying = !s.isPlaying;
+      saveSettings(s, s.isPlaying ? "Game Play: ON" : "Game Play: OFF");
+    }
+
+    function toggleAudioState() {
+      const s = getSettings();
+      s.audioEnabled = !s.audioEnabled;
+      saveSettings(s, s.audioEnabled ? "MP3 Audio: ON" : "MP3 Audio: OFF");
+    }
+
+    function skipToNextQuestion() {
+      sendTestCommand('NEXT_Q', {});
+    }
+
+    function onCategoryChange() {
+      const s = getSettings();
+      s.selectedCategory = document.getElementById('categorySelect').value;
+      saveSettings(s, `醼�醼忈�贯�� 醼曖�坚�贬��勧�横�羔�曖�坚��羔�曖��曖�坚��: ${s.selectedCategory}`);
+    }
+
+    function applyFormSettings() {
+      const s = getSettings();
+      const updated = {
+        ...s,
+        roundNumber: Math.max(1, parseInt(document.getElementById('roundNumberInput').value, 10) || 1),
+        questionsPerRound: Math.max(1, parseInt(document.getElementById('questionsPerRoundInput').value, 10) || 5),
+        questionTime: Math.max(3, parseInt(document.getElementById('questionTimeInput').value, 10) || 15),
+        answerTime: Math.max(2, parseInt(document.getElementById('answerTimeInput').value, 10) || 5),
+        rulesDuration: Math.max(5, parseInt(document.getElementById('rulesDurationInput').value, 10) || 50),
+        participantsDuration: Math.max(5, parseInt(document.getElementById('participantsDurationInput').value, 10) || 25),
+        marqueeText: document.getElementById('marqueeInput').value.trim() || defaultSettings.marqueeText
+      };
+      saveSettings(updated, "Settings 醼炨��欋�横�羔�嗎�娽�横�羔�曖�坚��羔�曖��曖�坚��");
+    }
+
+    function resetDefaultSettings() {
+      saveSettings({ ...defaultSettings }, "Default Settings 醼曖�坚�斸�横�娽�踞��曖�坚��羔�曖��曖�坚��");
+    }
+
+    function applyParticipantCount() {
+      const val = document.getElementById('participantsCountInput').value;
+      setParticipantCount(val, "醼曖�坚���勧�横�栣�搬�羔�炨�搬�︶�羔�涐�� Update 醼栣�坚�呩�横�曖��曖�坚��");
+    }
+
+    function populateCategoriesFromText(rawText) {
+      const select = document.getElementById('categorySelect');
+      const currentVal = getSettings().selectedCategory || 'ALL';
+      const cats = new Set();
+
+      if (rawText) {
+        rawText.split(/\r?\n/).forEach(line => {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith('#')) return;
+          const parts = trimmed.split('|').map(p => p.trim());
+          if (parts.length >= 3 && parts[0]) cats.add(parts[0]);
+        });
+      }
+
+      select.innerHTML = '<option value="ALL">醼�醼忈�贯�嶀�♂��羔�溼��夺�� (All Categories)</option>';
+      [...cats].forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        select.appendChild(opt);
+      });
+
+      if ([...cats].includes(currentVal) || currentVal === 'ALL') {
+        select.value = currentVal;
+      } else {
+        select.value = 'ALL';
+      }
+
+      const qCount = rawText
+        ? rawText.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith('#') && l.split('|').length >= 3).length
+        : 0;
+
+      document.getElementById('questionsSummary').textContent =
+        qCount > 0 ? `Loaded ${qCount} questions across ${cats.size} categories.` : "Using fallback/questions.txt questions.";
+    }
+
+    function uploadQuestionsTxt(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const rawText = String(e.target.result || '');
+        localStorage.setItem('quiz_questions_txt_raw', rawText);
+        populateCategoriesFromText(rawText);
+        syncChannel.postMessage({ type: 'QUESTIONS_UPDATED', rawText });
+        pushStateToFirebase({ questionsRawText: rawText });
+        showToast(".txt 醼欋�贬�羔�佱�结�斸�横�羔�栣���勧�� 醼愥�勧�横�曖�坚��羔�曖��曖�坚��");
+      };
+      reader.readAsText(file);
+    }
+
+    function uploadAudioFile(key, event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          localStorage.setItem('quiz_audio_' + key, String(e.target.result || ''));
+          syncChannel.postMessage({ type: 'AUDIO_UPDATED', key });
+          showToast(`${key} MP3 醼佱�会��愥�横�嗎��醼横�曖�坚��羔�曖��曖�坚�甡);
+        } catch (err) {
+          showToast("醼栣���勧�横�嗎���掅�横��醼坚��羔�斸�贬�曖��炨�娽�� (Repo 醼戓�� .mp3 醼愥�勧�横�炨��夺�羔�曖��)");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    syncChannel.onmessage = (event) => {
+      const msg = event.data;
+      if (msg.type === 'SETTINGS_UPDATED' && msg.settings) {
+        renderFormFromSettings(msg.settings);
+      } else if (msg.type === 'PARTICIPANTS_UPDATED') {
+        document.getElementById('participantsCountInput').value = msg.count;
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const initialSettings = getSettings();
+      renderFormFromSettings(initialSettings);
+
+      let txtContent = localStorage.getItem('quiz_questions_txt_raw') || '';
+      if (!txtContent) {
+        try {
+          const res = await fetch('questions.txt?t=' + Date.now());
+          if (res.ok) txtContent = await res.text();
+        } catch (e) {}
+      }
+      populateCategoriesFromText(txtContent);
+    });
+  </script>
 </body>
 </html>
