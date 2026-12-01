@@ -28,7 +28,7 @@ const eventQueue = [];
 const MAX_EVENT_QUEUE = 500;
 
 // =====================================
-// Questions API
+// Questions API - Read
 // =====================================
 app.get('/api/questions', (req, res) => {
   fs.readFile(QUESTIONS_FILE, 'utf8', (err, data) => {
@@ -43,6 +43,56 @@ app.get('/api/questions', (req, res) => {
 
     res.setHeader('Cache-Control', 'no-store');
     res.type('text/plain; charset=utf-8').send(data);
+  });
+});
+
+// =====================================
+// Questions API - Save
+// =====================================
+app.post('/api/questions', (req, res) => {
+  const writeToken = process.env.QUESTIONS_WRITE_TOKEN;
+  const suppliedToken = req.get('x-questions-token');
+
+  if (!writeToken) {
+    return res.status(503).json({
+      ok: false,
+      error: 'Question upload is not configured on the server'
+    });
+  }
+
+  if (suppliedToken !== writeToken) {
+    return res.status(403).json({
+      ok: false,
+      error: 'Invalid upload authorization'
+    });
+  }
+
+  const questionText = req.body && req.body.text;
+
+  if (typeof questionText !== 'string') {
+    return res.status(400).json({
+      ok: false,
+      error: 'Question text must be a string'
+    });
+  }
+
+  fs.writeFile(QUESTIONS_FILE, questionText, 'utf8', (err) => {
+    if (err) {
+      console.error('Questions save error:', err.message);
+
+      return res.status(500).json({
+        ok: false,
+        error: 'Unable to save public/questions.txt'
+      });
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+
+    return res.json({
+      ok: true,
+      message: 'Questions saved successfully',
+      characters: questionText.length
+    });
   });
 });
 
@@ -96,7 +146,6 @@ app.post('/api/event', (req, res) => {
 
   eventQueue.push(event);
 
-  // Prevent unlimited memory usage
   if (eventQueue.length > MAX_EVENT_QUEUE) {
     eventQueue.shift();
   }
