@@ -1,8 +1,10 @@
+JavaScript
+
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { TikTokLiveConnection } from 'tiktok-live-connector';
+import { createWebSocketUrl } from '@eulerstream/euler-websocket-sdk';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,7 +33,7 @@ app.use('/config', express.static(CONFIG_DIR));
 const eventQueue = [];
 const MAX_EVENT_QUEUE = 500;
 
-let tiktokConnection = null;
+let eulerSocket = null;
 let tiktokStatus = 'not_configured';
 let reconnectTimer = null;
 
@@ -186,144 +188,312 @@ app.get('/api/events', (req, res) => {
 });
 
 // =====================================
-// TikTok LIVE Connector
+// Euler Event Helpers
+// =====================================
+function getUser(data = {}) {
+  return data.user || data.common?.user || {};
+}
+
+function getUserId(user = {}) {
+  return String(
+    user.userId ||
+    user.id ||
+    user.displayId ||
+    user.secUid ||
+    ''
+  );
+}
+
+function getUserName(user = {}) {
+  return (
+    user.nickname ||
+    user.displayId ||
+    user.uniqueId ||
+    'TikTok User'
+  );
+}
+
+function getAvatar(user = {}) {
+  return (
+    user.avatarThumb?.urlList?.[0] ||
+    user.avatarMedium?.urlList?.[0] ||
+    user.avatarLarge?.urlList?.[0] ||
+    user.avatarThumb?.url_list?.[0] ||
+    ''
+  );
+}
+
+// =====================================
+// Convert Euler messages to game events
+// =====================================
+function handleEulerMessage(message) {
+  if (!message || typeof message !== 'object') return;
+
+  const type = String(message.type || '');
+  const data = message.data || {};
+
+  // Connection status
+  if (type === 'room.status') {
+    const state = String(data.state || '').toLowerCase();
+
+    if (state === 'connected') {
+      tiktokStatus = 'connected';
+      console.log('Euler: TikTok LIVE connected.');
+    } else if (state === 'offline' || state === 'ended') {
+      tiktokStatus = 'disconnected';
+      console.log('Euler: TikTok LIVE ended or offline.');
+    } else if (state === 'connecting' || state === 'reconnecting') {
+      tiktokStatus = 'connecting';
+    } else if (state === 'error') {
+      tiktokStatus = 'error';
+      console.error('Euler room error:', data.message || '');
+    }
+
+    return;
+  }
+
+  if (type === 'tiktok.connect') {
+    tiktokStatus = 'connected';
+    console.log('Euler TikTok connection established.');
+    return;
+  }
+
+  if (type === 'tiktok.disconnect') {
+    tiktokStatus = 'disconnected';
+    console.log('Euler TikTok connection disconnected.');
+    return;
+  }
+
+  const eventName = type.toLowerCase();
+  const user = getUser(data);
+
+  // Chat comments
+  if (eventName.includes('chatmessage')) {
+    addEvent({
+      type: 'COMMENT',
+      userId: getUserId(user),
+      userName: getUserName(user),
+      avatarUrl: getAvatar(user),
+      comment:
+        data.content ??
+        data.comment ??
+        data.text ??
+        '',
+      commentTime: Date.now()
+    });
+
+    return;
+  }
+
+  // Gifts
+  if (eventName.includes('giftmessage')) {
+    const repeatEnd = data.repeatEnd ?? data.repeat_end;
+
+    if (repeatEnd === 0 || repeatEnd === false) {
+      return;
+    }
+
+    const giftDetails = data.giftDetails || data.gift || {};
+
+    addEvent({
+      type: 'GIFT',
+      userId: getUserId(user),
+      username: getUserName(user),
+      giftName:
+        giftDetails.name ||
+        giftDetails.giftName ||
+        data.giftName ||
+        data.name ||
+        (data.giftId ? `Gift #${data.giftId}` : 'TikTok Gift')
+    });
+
+    return;
+  }
+
+  // Likes
+  if (eventName.includes('likemessage')) {
+    addEvent({
+      type: 'LIKE',
+      userId: getUserId(user),
+      userName: getUserName(user),
+      likeCount: Number(data.count ?? data.likeCount ?? 0),
+      totalLikeCount: Number(
+        data.total ??
+        data.totalLikeCount ??
+        0
+      )
+    });
+
+    return;
+  }
+
+  // Follow / Share social events
+  if (
+    eventName.includes('socialmessage') ||
+    eventName.includes('followmessage')
+  ) {
+    const displayText = String(
+      data.displayText?.displayType ||
+      data.displayText ||
+      data.label ||
+      data.actionDescription ||
+      ''
+    ).toLowerCase();
+
+    if (
+      eventName.includes('followmessage') ||
+      displayText.includes('follow')
+    ) {
+      addEvent({
+        type: 'FOLLOW',
+        userId: getUserId(user),
+        userName: getUserName(user)
+      });
+    }
+  }
+}
+
+// =====================================
+// Process incoming Euler WebSocket data
+// =====================================
+function processEulerPayload(rawData) {
+  let parsed;
+
+  try {
+    if (typeof rawData === 'string') {
+      parsed = JSON.parse(rawData);
+    } else {
+      console.warn('Euler returned a non-text message.');
+      return;
+    }
+  } catch (error) {
+    console.error('Euler message JSON error:', error.message);
+    return;
+  }
+
+  // Bundled messages
+  if (Array.isArray(parsed.messages)) {
+    for (const message of parsed.messages) {
+      handleEulerMessage(message);
+    }
+
+    return;
+  }
+
+  // Single message
+  if (Array.isArray(parsed)) {
+    for (const message of parsed) {
+      handleEulerMessage(message);
+    }
+
+    return;
+  }
+
+  handleEulerMessage(parsed);
+}
+
+// =====================================
+// Euler WebSocket Connection
 // =====================================
 function startTikTokConnection() {
   const username = (process.env.TIKTOK_USERNAME || '')
     .trim()
     .replace(/^@/, '');
 
-  if (!username) {
+  const apiKey = (process.env.EULER_API_KEY || '').trim();
+
+  if (!username || !apiKey) {
     tiktokStatus = 'not_configured';
-    console.log('TikTok username not configured.');
+
+    console.log(
+      'Euler connection needs TIKTOK_USERNAME and EULER_API_KEY.'
+    );
+
     return;
   }
 
-  if (tiktokConnection?.isConnected || tiktokConnection?.isConnecting) {
+  if (
+    eulerSocket &&
+    (
+      eulerSocket.readyState === WebSocket.CONNECTING ||
+      eulerSocket.readyState === WebSocket.OPEN
+    )
+  ) {
     return;
   }
 
   try {
     tiktokStatus = 'connecting';
 
-    if (!tiktokConnection) {
-      tiktokConnection = new TikTokLiveConnection(username, {
-        enableExtendedGiftInfo: true
-      });
+    const wsUrl = createWebSocketUrl({
+      uniqueId: username,
+      apiKey,
+      features: {
+        bundleEvents: true,
+        rawMessages: false,
+        normalizeUniqueId: true,
+        schemaVersion: 'v2'
+      }
+    });
 
-      // Connection status
-      tiktokConnection.on('connected', (state) => {
-        tiktokStatus = 'connected';
-        console.log('TikTok LIVE connected:', state?.roomId || '');
-      });
+    const socket = new WebSocket(wsUrl);
+    eulerSocket = socket;
 
-      tiktokConnection.on('disconnected', (info) => {
-        tiktokStatus = 'disconnected';
-        console.log('TikTok LIVE disconnected:', info || '');
-      });
+    socket.addEventListener('open', () => {
+      tiktokStatus = 'connected';
+      console.log('Euler WebSocket connected.');
+    });
 
-      tiktokConnection.on('error', (error) => {
-        console.error('TikTok LIVE error:', error?.message || error);
-      });
+    socket.addEventListener('message', async (event) => {
+      try {
+        let messageData = event.data;
 
-      // Chat comments
-      tiktokConnection.on('chat', (data) => {
-        const user = data?.user || {};
-
-        addEvent({
-          type: 'COMMENT',
-          userId: String(user.userId || user.id || user.uniqueId || ''),
-          userName: user.nickname || user.uniqueId || 'TikTok User',
-          avatarUrl:
-            user.avatarThumb?.urlList?.[0] ||
-            user.avatarMedium?.urlList?.[0] ||
-            '',
-          comment:
-            data.comment ??
-            data.content ??
-            data.text ??
-            '',
-          commentTime: Date.now()
-        });
-      });
-
-      // Gifts
-      tiktokConnection.on('gift', (data) => {
-        const user = data?.user || {};
-
-        // Gift streak မှာ နောက်ဆုံး event ကိုသာ အသုံးပြုမည်။
-        if (data.repeatEnd === 0 || data.repeatEnd === false) {
-          return;
+        if (typeof messageData !== 'string') {
+          if (messageData && typeof messageData.text === 'function') {
+            messageData = await messageData.text();
+          } else {
+            return;
+          }
         }
 
-        addEvent({
-          type: 'GIFT',
-          userId: String(user.userId || user.uniqueId || ''),
-          username: user.nickname || user.uniqueId || 'TikTok User',
-          giftName:
-            data.extendedGiftInfo?.name ||
-            data.giftName ||
-            data.name ||
-            `Gift x${data.repeatCount || 1}`
-        });
-      });
+        processEulerPayload(messageData);
+      } catch (error) {
+        console.error('Euler message handling error:', error.message);
+      }
+    });
 
-      // Likes - နောက်ပိုင်း live screen မှာ အသုံးပြုနိုင်ရန်
-      tiktokConnection.on('like', (data) => {
-        const user = data?.user || {};
+    socket.addEventListener('error', () => {
+      tiktokStatus = 'error';
+      console.error('Euler WebSocket connection error.');
+    });
 
-        addEvent({
-          type: 'LIKE',
-          userId: String(user.userId || user.uniqueId || ''),
-          userName: user.nickname || user.uniqueId || 'TikTok User',
-          likeCount: data.likeCount || 0,
-          totalLikeCount: data.totalLikeCount || 0
-        });
-      });
+    socket.addEventListener('close', (event) => {
+      if (eulerSocket === socket) {
+        eulerSocket = null;
+      }
 
-      // Follow / Share social events
-      tiktokConnection.on('social', (data) => {
-        const user = data?.user || {};
-        const displayType = String(
-          data.displayText?.displayType ||
-          data.label ||
-          ''
-        ).toLowerCase();
+      tiktokStatus = 'disconnected';
 
-        if (displayType.includes('follow')) {
-          addEvent({
-            type: 'FOLLOW',
-            userId: String(user.userId || user.uniqueId || ''),
-            userName: user.nickname || user.uniqueId || 'TikTok User'
-          });
-        }
-      });
-    }
-
-    tiktokConnection.connect()
-      .then((state) => {
-        tiktokStatus = 'connected';
-        console.log(
-          'TikTok LIVE connection ready. Room:',
-          state?.roomId || ''
-        );
-      })
-      .catch((error) => {
-        tiktokStatus = 'disconnected';
-        console.error(
-          'TikTok LIVE connection failed:',
-          error?.message || error
-        );
-      });
+      console.log(
+        'Euler WebSocket closed:',
+        event.code,
+        event.reason || ''
+      );
+    });
 
   } catch (error) {
     tiktokStatus = 'error';
-    console.error('TikTok connector setup error:', error);
+    eulerSocket = null;
+
+    console.error(
+      'Euler connection setup error:',
+      error?.message || error
+    );
   }
 }
 
 // =====================================
-// Retry TikTok connection when needed
+// Retry Euler connection when needed
 // =====================================
 function startTikTokRetry() {
   if (reconnectTimer) {
@@ -332,9 +502,11 @@ function startTikTokRetry() {
 
   reconnectTimer = setInterval(() => {
     if (
-      tiktokConnection &&
-      !tiktokConnection.isConnected &&
-      !tiktokConnection.isConnecting
+      !eulerSocket ||
+      (
+        eulerSocket.readyState !== WebSocket.CONNECTING &&
+        eulerSocket.readyState !== WebSocket.OPEN
+      )
     ) {
       startTikTokConnection();
     }
