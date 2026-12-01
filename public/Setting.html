@@ -54,6 +54,10 @@
     <div class="field"><label for="categorySelect">မေးခွန်းအမျိုးအစား</label>
       <select id="categorySelect" onchange="onCategoryChange()"><option value="ALL">အမျိုးအစားအားလုံး</option></select>
     </div>
+    <div class="field"><label for="questionsWriteToken">Server Upload Token</label>
+      <input type="password" id="questionsWriteToken" autocomplete="off" placeholder="Render မှာ သတ်မှတ်ထားတဲ့ QUESTIONS_WRITE_TOKEN ကို ထည့်ပါ">
+      <div class="hint">လုံခြုံရေးအတွက် Token ကို HTML ထဲမှာ မထည့်ထားပါ။ ဒီ Setting စာမျက်နှာမှာ ကိုယ်တိုင်ထည့်ပေးပါ။</div>
+    </div>
     <div class="field"><label for="txtFileInput">မေးခွန်းဖိုင် (.txt) တင်ရန်</label>
       <input type="file" id="txtFileInput" accept=".txt,text/plain" onchange="uploadQuestionsTxt(event)">
       <div class="hint" id="questionsSummary">Format: Category | Question | T or F | Explanation</div>
@@ -290,19 +294,65 @@ function populateCategoriesFromText(rawText) {
   document.getElementById('questionsSummary').textContent =
     count ? `${count} မေးခွန်း၊ ${categories.size} အမျိုးအစား တင်ထားသည်။` : 'questions.txt မှ မေးခွန်းများကို အသုံးပြုမည်။';
 }
-function uploadQuestionsTxt(event) {
+async function uploadQuestionsTxt(event) {
   const file = event.target.files?.[0];
   if (!file) return;
+
+  const tokenInput = document.getElementById('questionsWriteToken');
+  const token = tokenInput ? tokenInput.value.trim() : '';
+
+  if (!token) {
+    showToast('Server Upload Token ကို အရင်ထည့်ပါ။');
+    event.target.value = '';
+    return;
+  }
+
   const reader = new FileReader();
+
   reader.onload = async e => {
-    const rawText = String(e.target.result || '').replace(/^\uFEFF/,'');
-    localStorage.setItem('quiz_questions_txt_raw', rawText);
-    populateCategoriesFromText(rawText);
-    broadcast({type:'QUESTIONS_UPDATED', rawText});
-    const ok = await pushStateToFirebase({questionsRawText:rawText});
-    showToast(ok ? '.txt uploaded & synced' : '.txt saved locally; cloud sync failed');
+    const rawText = String(e.target.result || '').replace(/^\uFEFF/, '');
+
+    try {
+      const response = await fetch('/api/questions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-questions-token': token
+        },
+        body: JSON.stringify({ text: rawText })
+      });
+
+      let result = {};
+      try {
+        result = await response.json();
+      } catch {}
+
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error || `HTTP ${response.status}`);
+      }
+
+      // Update local and Firebase copies only after the server confirms the save.
+      localStorage.setItem('quiz_questions_txt_raw', rawText);
+      populateCategoriesFromText(rawText);
+      broadcast({type:'QUESTIONS_UPDATED', rawText});
+
+      const firebaseOK = await pushStateToFirebase({questionsRawText:rawText});
+      showToast(firebaseOK
+        ? '.txt ကို Server နှင့် Firebase မှာ သိမ်းပြီးပါပြီ။'
+        : '.txt ကို Server မှာ သိမ်းပြီးပါပြီ။ Firebase Sync မအောင်မြင်ပါ။');
+    } catch (error) {
+      console.error('Question upload failed:', error);
+      showToast(`Server Upload မအောင်မြင်ပါ: ${error.message}`);
+    } finally {
+      event.target.value = '';
+    }
   };
-  reader.onerror = () => showToast('ဖိုင်ဖတ်မရပါ။ ထပ်စမ်းကြည့်ပါ။');
+
+  reader.onerror = () => {
+    showToast('ဖိုင်ဖတ်မရပါ။ ထပ်စမ်းကြည့်ပါ။');
+    event.target.value = '';
+  };
+
   reader.readAsText(file, 'UTF-8');
 }
 function uploadAudioFile(key, event) {
