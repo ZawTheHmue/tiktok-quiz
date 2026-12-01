@@ -1621,81 +1621,85 @@
       setInterval(pullFirebaseState, 800);
     })();
 
-    (function attachPcLiveBridge() {
-      const BRIDGE_ENDPOINTS = [
-        'http://127.0.0.1:5055/events',
-        'http://localhost:5055/events'
-      ];
+  (function attachRenderLiveEvents() {
+  let isPolling = false;
 
-      function handleBridgeEvent(ev) {
-        if (!ev || !ev.type) return;
+  function handleServerEvent(ev) {
+    if (!ev || !ev.type) return;
 
-        const eventType = String(ev.type).toUpperCase();
+    const eventType = String(ev.type).toUpperCase();
 
-        if (eventType === 'VOTE') {
-          addVote(
-            ev.choice,
-            ev.userId,
-            ev.userName,
-            ev.avatarUrl || '',
-            ev.commentTime || ev.timestamp || ev.createTime
-          );
+    if (eventType === 'VOTE') {
+      addVote(
+        ev.choice,
+        ev.userId,
+        ev.userName || ev.username || 'TikTok User',
+        ev.avatarUrl || '',
+        ev.commentTime || ev.timestamp || ev.createTime || ev.receivedAt
+      );
 
-        } else if (eventType === 'COMMENT') {
-          // Bridge က Comment စာသားအပြည့် ပို့လာလျှင် T/F သို့မဟုတ် မှန်/မှား ကိုဖတ်မည်။
-          const commentText =
-            ev.comment ??
-            ev.text ??
-            ev.message ??
-            ev.content ??
-            '';
+    } else if (eventType === 'COMMENT') {
+      const commentText =
+        ev.comment ??
+        ev.text ??
+        ev.message ??
+        ev.content ??
+        '';
 
-          const choice = normalizeAnswer(commentText);
+      const choice = normalizeAnswer(commentText);
 
-          if (choice) {
-            addVote(
-              choice,
-              ev.userId,
-              ev.userName || ev.nickname || 'TikTok User',
-              ev.avatarUrl || ev.avatar || '',
-              ev.commentTime || ev.timestamp || ev.createTime
-            );
-          }
-
-        } else if (eventType === 'GIFT') {
-          triggerGift(
-            ev.username || ev.userName || 'TikTok User',
-            ev.giftName || ev.name || 'Gift'
-          );
-        }
+      if (choice) {
+        addVote(
+          choice,
+          ev.userId,
+          ev.userName || ev.username || ev.nickname || 'TikTok User',
+          ev.avatarUrl || ev.avatar || '',
+          ev.commentTime || ev.timestamp || ev.createTime || ev.receivedAt
+        );
       }
 
-      async function pollOnce() {
-        for (const url of BRIDGE_ENDPOINTS) {
-          try {
-            const res = await fetch(url, { cache: 'no-store' });
+    } else if (eventType === 'GIFT') {
+      triggerGift(
+        ev.username || ev.userName || ev.nickname || 'TikTok User',
+        ev.giftName || ev.name || 'Gift'
+      );
 
-            if (!res.ok) continue;
+    } else if (eventType === 'LIKE' || eventType === 'FOLLOW') {
+      // Like နှင့် Follow Event များကို လက်ခံထားသည်။
+      // လက်ရှိ Quiz အမှတ်ပေးစနစ်ကို မပြောင်းပါ။
+    }
+  }
 
-            const data = await res.json();
+  async function pollServerEvents() {
+    if (isPolling) return;
 
-            if (!Array.isArray(data.events)) continue;
+    isPolling = true;
 
-            for (const ev of data.events) {
-              handleBridgeEvent(ev);
-            }
+    try {
+      const res = await fetch('/api/events?t=' + Date.now(), {
+        cache: 'no-store'
+      });
 
-            return;
+      if (!res.ok) return;
 
-          } catch (e) {
-            // Local bridge မရှိလျှင် နောက် endpoint ကို စမ်းမည်။
-          }
-        }
+      const data = await res.json();
+
+      if (!data || !Array.isArray(data.events)) return;
+
+      for (const ev of data.events) {
+        handleServerEvent(ev);
       }
 
-      setInterval(pollOnce, 600);
-    })();
+    } catch (error) {
+      // ချိတ်ဆက်မှုမရပါက နောက်တစ်ကြိမ် ပြန်စစ်မည်။
+    } finally {
+      isPolling = false;
+    }
+  }
 
+  pollServerEvents();
+  setInterval(pollServerEvents, 600);
+})();
     window.addEventListener('DOMContentLoaded', async () => {
       showingParticipantsSlide = false;
 
