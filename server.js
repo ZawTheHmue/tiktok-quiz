@@ -1,7 +1,13 @@
+JavaScript
 
-const express = require('express');
-const path = require('path');
-const fs = require('fs');
+import express from 'express';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { TikTokLiveConnection } from 'tiktok-live-connector';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -26,6 +32,26 @@ app.use('/config', express.static(CONFIG_DIR));
 // =====================================
 const eventQueue = [];
 const MAX_EVENT_QUEUE = 500;
+
+let tiktokConnection = null;
+let tiktokStatus = 'not_configured';
+let reconnectTimer = null;
+
+function addEvent(payload) {
+  const event = {
+    ...payload,
+    type: String(payload.type || '').toUpperCase(),
+    receivedAt: Date.now()
+  };
+
+  if (!event.type) return;
+
+  eventQueue.push(event);
+
+  if (eventQueue.length > MAX_EVENT_QUEUE) {
+    eventQueue.shift();
+  }
+}
 
 // =====================================
 // Questions API - Read
@@ -126,7 +152,7 @@ app.get('/api/marquee', (req, res) => {
 });
 
 // =====================================
-// Receive external TikTok events
+// Receive external events
 // =====================================
 app.post('/api/event', (req, res) => {
   const payload = req.body || {};
@@ -138,22 +164,11 @@ app.post('/api/event', (req, res) => {
     });
   }
 
-  const event = {
-    ...payload,
-    type: payload.type.toUpperCase(),
-    receivedAt: Date.now()
-  };
-
-  eventQueue.push(event);
-
-  if (eventQueue.length > MAX_EVENT_QUEUE) {
-    eventQueue.shift();
-  }
+  addEvent(payload);
 
   res.json({
     ok: true,
-    event: event.type,
-    receivedAt: event.receivedAt,
+    event: payload.type.toUpperCase(),
     queueLength: eventQueue.length
   });
 });
@@ -173,13 +188,170 @@ app.get('/api/events', (req, res) => {
 });
 
 // =====================================
+// TikTok LIVE Connector
+// =====================================
+function startTikTokConnection() {
+  const username = (process.env.TIKTOK_USERNAME || '')
+    .trim()
+    .replace(/^@/, '');
+
+  if (!username) {
+    tiktokStatus = 'not_configured';
+    console.log('TikTok username not configured.');
+    return;
+  }
+
+  if (tiktokConnection?.isConnected || tiktokConnection?.isConnecting) {
+    return;
+  }
+
+  try {
+    tiktokStatus = 'connecting';
+
+    if (!tiktokConnection) {
+      tiktokConnection = new TikTokLiveConnection(username, {
+        enableExtendedGiftInfo: true
+      });
+
+      // Connection status
+      tiktokConnection.on('connected', (state) => {
+        tiktokStatus = 'connected';
+        console.log('TikTok LIVE connected:', state?.roomId || '');
+      });
+
+      tiktokConnection.on('disconnected', (info) => {
+        tiktokStatus = 'disconnected';
+        console.log('TikTok LIVE disconnected:', info || '');
+      });
+
+      tiktokConnection.on('error', (error) => {
+        console.error('TikTok LIVE error:', error?.message || error);
+      });
+
+      // Chat comments
+      tiktokConnection.on('chat', (data) => {
+        const user = data?.user || {};
+
+        addEvent({
+          type: 'COMMENT',
+          userId: String(user.userId || user.id || user.uniqueId || ''),
+          userName: user.nickname || user.uniqueId || 'TikTok User',
+          avatarUrl:
+            user.avatarThumb?.urlList?.[0] ||
+            user.avatarMedium?.urlList?.[0] ||
+            '',
+          comment:
+            data.comment ??
+            data.content ??
+            data.text ??
+            '',
+          commentTime: Date.now()
+        });
+      });
+
+      // Gifts
+      tiktokConnection.on('gift', (data) => {
+        const user = data?.user || {};
+
+        // Gift streak မှာ နောက်ဆုံး event ကိုသာ အသုံးပြုမည်။
+        if (data.repeatEnd === 0 || data.repeatEnd === false) {
+          return;
+        }
+
+        addEvent({
+          type: 'GIFT',
+          userId: String(user.userId || user.uniqueId || ''),
+          username: user.nickname || user.uniqueId || 'TikTok User',
+          giftName:
+            data.extendedGiftInfo?.name ||
+            data.giftName ||
+            data.name ||
+            `Gift x${data.repeatCount || 1}`
+        });
+      });
+
+      // Likes - နောက်ပိုင်း live screen မှာ အသုံးပြုနိုင်ရန်
+      tiktokConnection.on('like', (data) => {
+        const user = data?.user || {};
+
+        addEvent({
+          type: 'LIKE',
+          userId: String(user.userId || user.uniqueId || ''),
+          userName: user.nickname || user.uniqueId || 'TikTok User',
+          likeCount: data.likeCount || 0,
+          totalLikeCount: data.totalLikeCount || 0
+        });
+      });
+
+      // Follow / Share social events
+      tiktokConnection.on('social', (data) => {
+        const user = data?.user || {};
+        const displayType = String(
+          data.displayText?.displayType ||
+          data.label ||
+          ''
+        ).toLowerCase();
+
+        if (displayType.includes('follow')) {
+          addEvent({
+            type: 'FOLLOW',
+            userId: String(user.userId || user.uniqueId || ''),
+            userName: user.nickname || user.uniqueId || 'TikTok User'
+          });
+        }
+      });
+    }
+
+    tiktokConnection.connect()
+      .then((state) => {
+        tiktokStatus = 'connected';
+        console.log(
+          'TikTok LIVE connection ready. Room:',
+          state?.roomId || ''
+        );
+      })
+      .catch((error) => {
+        tiktokStatus = 'disconnected';
+        console.error(
+          'TikTok LIVE connection failed:',
+          error?.message || error
+        );
+      });
+
+  } catch (error) {
+    tiktokStatus = 'error';
+    console.error('TikTok connector setup error:', error);
+  }
+}
+
+// =====================================
+// Retry TikTok connection when needed
+// =====================================
+function startTikTokRetry() {
+  if (reconnectTimer) {
+    clearInterval(reconnectTimer);
+  }
+
+  reconnectTimer = setInterval(() => {
+    if (
+      tiktokConnection &&
+      !tiktokConnection.isConnected &&
+      !tiktokConnection.isConnecting
+    ) {
+      startTikTokConnection();
+    }
+  }, 30000);
+}
+
+// =====================================
 // Health Check
 // =====================================
 app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     uptime: process.uptime(),
-    queuedEvents: eventQueue.length
+    queuedEvents: eventQueue.length,
+    tiktok: tiktokStatus
   });
 });
 
@@ -188,4 +360,7 @@ app.get('/health', (req, res) => {
 // =====================================
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+
+  startTikTokConnection();
+  startTikTokRetry();
 });
