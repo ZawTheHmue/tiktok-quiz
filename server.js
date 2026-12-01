@@ -1,4 +1,3 @@
-JavaScript
 
 const express = require('express');
 const path = require('path');
@@ -15,12 +14,22 @@ const MARQUEE_FILE = path.join(__dirname, 'marquee.json');
 
 app.use(express.json({ limit: '1mb' }));
 
+// =====================================
 // Static files
+// =====================================
 app.use(express.static(PUBLIC_DIR));
 app.use('/client', express.static(CLIENT_DIR));
 app.use('/config', express.static(CONFIG_DIR));
 
+// =====================================
+// Event Queue
+// =====================================
+const eventQueue = [];
+const MAX_EVENT_QUEUE = 500;
+
+// =====================================
 // Questions API
+// =====================================
 app.get('/api/questions', (req, res) => {
   fs.readFile(QUESTIONS_FILE, 'utf8', (err, data) => {
     if (err) {
@@ -37,7 +46,9 @@ app.get('/api/questions', (req, res) => {
   });
 });
 
+// =====================================
 // Marquee API
+// =====================================
 app.get('/api/marquee', (req, res) => {
   fs.readFile(MARQUEE_FILE, 'utf8', (err, data) => {
     if (err) {
@@ -64,33 +75,68 @@ app.get('/api/marquee', (req, res) => {
   });
 });
 
-// Receive external events
+// =====================================
+// Receive external TikTok events
+// =====================================
 app.post('/api/event', (req, res) => {
   const payload = req.body || {};
 
-  if (!payload.type) {
+  if (!payload.type || typeof payload.type !== 'string') {
     return res.status(400).json({
       ok: false,
       error: 'Event type is required'
     });
   }
 
+  const event = {
+    ...payload,
+    type: payload.type.toUpperCase(),
+    receivedAt: Date.now()
+  };
+
+  eventQueue.push(event);
+
+  // Prevent unlimited memory usage
+  if (eventQueue.length > MAX_EVENT_QUEUE) {
+    eventQueue.shift();
+  }
+
   res.json({
     ok: true,
-    receivedAt: Date.now(),
-    event: payload.type
+    event: event.type,
+    receivedAt: event.receivedAt,
+    queueLength: eventQueue.length
   });
 });
 
-// Health check
+// =====================================
+// Send queued events to live screen
+// =====================================
+app.get('/api/events', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+
+  const events = eventQueue.splice(0, eventQueue.length);
+
+  res.json({
+    ok: true,
+    events
+  });
+});
+
+// =====================================
+// Health Check
+// =====================================
 app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
-    uptime: process.uptime()
+    uptime: process.uptime(),
+    queuedEvents: eventQueue.length
   });
 });
 
-// Start server
+// =====================================
+// Start Server
+// =====================================
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
