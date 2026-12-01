@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="my">
 <head>
@@ -508,6 +509,7 @@
       reader.readAsText(file);
     }
 
+    // Fixed: closed the template literal in the success toast.
     function uploadAudioFile(key, event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -516,7 +518,7 @@
         try {
           localStorage.setItem('quiz_audio_' + key, String(e.target.result || ''));
           syncChannel.postMessage({ type: 'AUDIO_UPDATED', key });
-          showToast(`${key} MP3 醼佱�会��愥�横�嗎��醼横�曖�坚��羔�曖��曖�坚�甡);
+          showToast(`${key} MP3 uploaded successfully`);
         } catch (err) {
           showToast("醼栣���勧�横�嗎���掅�横��醼坚��羔�斸�贬�曖��炨�娽�� (Repo 醼戓�� .mp3 醼愥�勧�横�炨��夺�羔�曖��)");
         }
