@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="my">
 <head>
@@ -692,26 +693,65 @@
       return copy;
     }
 
+    // T/F နှင့် မြန်မာအဖြေများကို စံပုံစံပြောင်းပေးသည်။
+    function normalizeAnswer(value) {
+      const answer = String(value || '').trim().toLowerCase();
+
+      if (['t', 'true', 'မှန်'].includes(answer)) return 'T';
+      if (['f', 'false', 'မှား'].includes(answer)) return 'F';
+
+      return null;
+    }
+
+    // Event မှရလာသော timestamp ကို နံပါတ်ပုံစံပြောင်းသည်။
+    function normalizeTimestamp(value) {
+      if (value === undefined || value === null || value === '') {
+        return Date.now();
+      }
+
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        return value < 1000000000000 ? value * 1000 : value;
+      }
+
+      const numeric = Number(value);
+      if (Number.isFinite(numeric) && numeric > 0) {
+        return numeric < 1000000000000 ? numeric * 1000 : numeric;
+      }
+
+      const parsed = Date.parse(value);
+      return Number.isFinite(parsed) ? parsed : Date.now();
+    }
+
     function parseQuestionsTxt(rawText) {
       if (!rawText || !rawText.trim()) return [];
+
       const lines = rawText.split(/\r?\n/);
       const parsed = [];
+
       for (const line of lines) {
         const trimmed = line.trim();
         if (!trimmed || trimmed.startsWith('#')) continue;
+
         const parts = trimmed.split('|').map(p => p.trim());
+
         if (parts.length >= 3) {
-          const ans = parts[2].toUpperCase();
-          if (ans === 'T' || ans === 'F') {
+          const ans = normalizeAnswer(parts[2]);
+
+          if (ans && parts[1]) {
             parsed.push({
               category: parts[0] || "ထွေထွေဗဟုသုတ",
               text: parts[1],
               answer: ans,
-              explanation: parts[3] || (ans === 'T' ? "အဖြေမှန်မှာ မှန် (True) ဖြစ်ပါသည်။" : "အဖြေမှန်မှာ မှား (False) ဖြစ်ပါသည်။")
+              explanation: parts[3] || (
+                ans === 'T'
+                  ? "အဖြေမှန်မှာ မှန် (True) ဖြစ်ပါသည်။"
+                  : "အဖြေမှန်မှာ မှား (False) ဖြစ်ပါသည်။"
+              )
             });
           }
         }
       }
+
       return parsed;
     }
 
@@ -731,11 +771,15 @@
 
     function loadSavedSettings() {
       const saved = localStorage.getItem('quiz_settings_v2');
-      const s = saved ? { ...defaultSettings, ...JSON.parse(saved) } : { ...defaultSettings };
+      const s = saved
+        ? { ...defaultSettings, ...JSON.parse(saved) }
+        : { ...defaultSettings };
+
       if (s.lastCompletedRound && s.roundNumber <= s.lastCompletedRound) {
         s.roundNumber = s.lastCompletedRound + 1;
         localStorage.setItem('quiz_settings_v2', JSON.stringify(s));
       }
+
       return s;
     }
 
@@ -743,49 +787,80 @@
 
     function prepareQuestionPool() {
       const chosenCat = appSettings.selectedCategory || 'ALL';
+
       if (chosenCat !== 'ALL') {
         const filtered = sourceQuestions.filter(q => q.category === chosenCat);
-        activeQuestions = filtered.length > 0 ? shuffleArray(filtered) : shuffleArray(sourceQuestions);
+        activeQuestions = filtered.length > 0
+          ? shuffleArray(filtered)
+          : shuffleArray(sourceQuestions);
       } else {
         activeQuestions = shuffleArray(sourceQuestions);
       }
+
       currentQIndex = 0;
     }
 
     async function loadQuestionsSource() {
       const savedTxt = localStorage.getItem('quiz_questions_txt_raw');
+
       if (savedTxt) {
         const parsed = parseQuestionsTxt(savedTxt);
+
         if (parsed.length > 0) {
           sourceQuestions = parsed;
           prepareQuestionPool();
           return;
         }
       }
+
       try {
         const res = await fetch('questions.txt?t=' + Date.now());
+
         if (res.ok) {
           const text = await res.text();
           const parsed = parseQuestionsTxt(text);
+
           if (parsed.length > 0) {
             sourceQuestions = parsed;
             prepareQuestionPool();
           }
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('questions.txt ဖတ်မရပါ။', e);
+      }
     }
 
-    let uniqueParticipantIds = new Set(JSON.parse(localStorage.getItem('quiz_unique_user_ids') || '[]'));
-    let totalParticipantsCount = parseInt(localStorage.getItem('quiz_total_participants_count') || '0', 10);
+    let uniqueParticipantIds = new Set(
+      JSON.parse(localStorage.getItem('quiz_unique_user_ids') || '[]')
+    );
+
+    let totalParticipantsCount = parseInt(
+      localStorage.getItem('quiz_total_participants_count') || '0',
+      10
+    );
 
     function registerParticipant(userId) {
       if (!userId) return;
+
       if (!uniqueParticipantIds.has(userId)) {
         uniqueParticipantIds.add(userId);
         totalParticipantsCount += 1;
-        localStorage.setItem('quiz_unique_user_ids', JSON.stringify([...uniqueParticipantIds]));
-        localStorage.setItem('quiz_total_participants_count', String(totalParticipantsCount));
-        syncChannel.postMessage({ type: 'PARTICIPANTS_UPDATED', count: totalParticipantsCount });
+
+        localStorage.setItem(
+          'quiz_unique_user_ids',
+          JSON.stringify([...uniqueParticipantIds])
+        );
+
+        localStorage.setItem(
+          'quiz_total_participants_count',
+          String(totalParticipantsCount)
+        );
+
+        syncChannel.postMessage({
+          type: 'PARTICIPANTS_UPDATED',
+          count: totalParticipantsCount
+        });
+
         if (showingParticipantsSlide) {
           updateRotatingBoxContent();
         }
@@ -798,7 +873,16 @@
 
     const RULES_HTML = `
       <div>
-        <strong>📌 စည်းကမ်းချက်များ:</strong> ဝင်ရောက်ဖြေဆိုမည့် ဦးရေ ကန့်သတ်မထားပါ။ အကောင့်အသစ်ဖြစ်ပါက <span class="highlight-cyan">Follow + Like</span> လုပ်ပြီး ဝင်ပြိုင်နိုင်ပါသည်။ Follower ဖြစ်ပြီးသားဆိုပါက <span class="highlight-cyan">Like</span> လုပ်ရုံဖြင့် Comment တွင် <strong>T</strong> သို့မဟုတ် <strong>F</strong> ရိုက်၍ ပါဝင်နိုင်ပါသည်။
+        <strong>📌 စည်းကမ်းချက်များ:</strong>
+        ဝင်ရောက်ဖြေဆိုမည့် ဦးရေ ကန့်သတ်မထားပါ။
+        အကောင့်အသစ်ဖြစ်ပါက
+        <span class="highlight-cyan">Follow + Like</span>
+        လုပ်ပြီး ဝင်ပြိုင်နိုင်ပါသည်။
+        Follower ဖြစ်ပြီးသားဆိုပါက
+        <span class="highlight-cyan">Like</span>
+        လုပ်ရုံဖြင့် Comment တွင်
+        <strong>T</strong> သို့မဟုတ် <strong>F</strong>
+        ရိုက်၍ ပါဝင်နိုင်ပါသည်။
       </div>
     `;
 
@@ -820,12 +904,14 @@
 
     function scheduleNextRotation() {
       clearTimeout(rotationTimer);
+
       const waitSeconds = showingParticipantsSlide
         ? Math.max(5, parseInt(appSettings.participantsDuration || 25, 10))
         : Math.max(5, parseInt(appSettings.rulesDuration || 50, 10));
 
       rotationTimer = setTimeout(() => {
         rotatingRulesBox.classList.add('fade-switch');
+
         setTimeout(() => {
           showingParticipantsSlide = !showingParticipantsSlide;
           updateRotatingBoxContent();
@@ -885,10 +971,15 @@
     function refreshAudioSource(key) {
       const defaultFile = key.toLowerCase() + '.mp3';
       const wasPlayingBG = (key === 'BG' && !audioMap.BG.paused);
-      audioMap[key] = new Audio(localStorage.getItem('quiz_audio_' + key) || defaultFile);
+
+      audioMap[key] = new Audio(
+        localStorage.getItem('quiz_audio_' + key) || defaultFile
+      );
+
       if (key === 'BG') {
         audioMap.BG.loop = true;
         audioMap.BG.volume = 0.25;
+
         if ((wasPlayingBG || appSettings.isPlaying) && appSettings.audioEnabled) {
           audioMap.BG.play().catch(() => {});
         }
@@ -906,12 +997,15 @@
 
     function playSound(type) {
       if (!appSettings.audioEnabled) return;
+
       const audioEl = audioMap[type];
       if (!audioEl) return;
+
       if (type !== 'BG') {
         audioEl.pause();
         audioEl.currentTime = 0;
       }
+
       audioEl.play().catch(() => {});
     }
 
@@ -970,6 +1064,12 @@
       quizActiveView.classList.remove('hidden');
 
       const q = activeQuestions[currentQIndex];
+
+      if (!q) {
+        questionText.textContent = 'မေးခွန်းများ မရှိသေးပါ။ questions.txt ကို စစ်ဆေးပါ။';
+        return;
+      }
+
       categoryBadge.textContent = q.category;
       questionText.textContent = q.text;
       qCounter.textContent = `မေးခွန်း ${qInCurrentRound} / ${appSettings.questionsPerRound}`;
@@ -981,7 +1081,9 @@
       votesT = 0;
       votesF = 0;
       currentQuestionVotes = {};
+
       updateVoteBar();
+
       explanationBanner.className = 'explanation-banner';
       explanationBanner.style.display = 'none';
 
@@ -992,6 +1094,7 @@
 
     function startCountdownLoop() {
       clearInterval(timerInterval);
+
       if (appSettings.isPlaying && timeLeft > 0) {
         playSound('C');
       }
@@ -1014,14 +1117,21 @@
 
     function updateCountdownUI() {
       cdNumber.textContent = timeLeft;
+
       const totalDuration = Math.max(1, appSettings.questionTime);
-      const offset = CIRCLE_CIRCUMFERENCE - (timeLeft / totalDuration) * CIRCLE_CIRCUMFERENCE;
+      const offset = CIRCLE_CIRCUMFERENCE -
+        (timeLeft / totalDuration) * CIRCLE_CIRCUMFERENCE;
+
       cdCircle.style.strokeDashoffset = offset;
     }
 
     function revealAnswer() {
+      if (currentPhase !== 'QUESTION') return;
+
       currentPhase = 'REVEAL';
+
       const q = activeQuestions[currentQIndex];
+      if (!q) return;
 
       if (q.answer === 'T') {
         boxT.classList.add('answer-correct');
@@ -1039,14 +1149,30 @@
 
       Object.entries(currentQuestionVotes).forEach(([userId, data]) => {
         if (!roundScores[userId]) {
-          roundScores[userId] = { name: data.name, avatar: data.avatar, score: 0 };
+          roundScores[userId] = {
+            name: data.name,
+            avatar: data.avatar,
+            score: 0,
+            firstCorrectAt: null
+          };
         }
+
         if (data.choice === q.answer) {
           roundScores[userId].score += 1;
+
+          const answerTime = normalizeTimestamp(data.timestamp);
+
+          if (
+            roundScores[userId].firstCorrectAt === null ||
+            answerTime < roundScores[userId].firstCorrectAt
+          ) {
+            roundScores[userId].firstCorrectAt = answerTime;
+          }
         }
       });
 
       const ansDelay = (appSettings.answerTime || 5) * 1000;
+
       revealTimeout = setTimeout(() => {
         if (appSettings.isPlaying) {
           nextQuestion();
@@ -1070,21 +1196,46 @@
 
     function showRoundLeaderboard() {
       currentPhase = 'LEADERBOARD';
+
       clearInterval(timerInterval);
       stopCountdownAudio();
+
       quizActiveView.classList.add('hidden');
       leaderboardView.classList.add('active');
+
       lbRoundTitle.textContent = `(${appSettings.roundNumber}) ကြိမ်မြောက်`;
 
       appSettings.lastCompletedRound = appSettings.roundNumber;
-      const nextRound = appSettings.roundNumber + 1;
-      const updatedForStorage = { ...appSettings, roundNumber: nextRound };
-      localStorage.setItem('quiz_settings_v2', JSON.stringify(updatedForStorage));
-      syncChannel.postMessage({ type: 'SETTINGS_UPDATED', settings: updatedForStorage });
 
+      const nextRound = appSettings.roundNumber + 1;
+      const updatedForStorage = {
+        ...appSettings,
+        roundNumber: nextRound
+      };
+
+      localStorage.setItem(
+        'quiz_settings_v2',
+        JSON.stringify(updatedForStorage)
+      );
+
+      syncChannel.postMessage({
+        type: 'SETTINGS_UPDATED',
+        settings: updatedForStorage
+      });
+
+      // အမှတ်များတူပါက ပထမဆုံးအဖြေမှန် Comment အချိန်စောသူကို အရင်ထားသည်။
       const sortedPlayers = Object.values(roundScores)
         .filter(p => p.score > 0)
-        .sort((a, b) => b.score - a.score)
+        .sort((a, b) => {
+          if (b.score !== a.score) {
+            return b.score - a.score;
+          }
+
+          const timeA = a.firstCorrectAt ?? Number.MAX_SAFE_INTEGER;
+          const timeB = b.firstCorrectAt ?? Number.MAX_SAFE_INTEGER;
+
+          return timeA - timeB;
+        })
         .slice(0, 3);
 
       const medals = ['🥇', '🥈', '🥉'];
@@ -1094,22 +1245,32 @@
 
       for (let i = 0; i < 3; i++) {
         const player = sortedPlayers[i];
-        const displayName = player ? player.name : 'ပါဝင်သူ မရှိသေးပါ';
-        const displayScore = player ? `${player.score} မှတ်` : '-';
+
+        const displayName = player
+          ? player.name
+          : 'ပါဝင်သူ မရှိသေးပါ';
+
+        const displayScore = player
+          ? `${player.score} မှတ်`
+          : '-';
+
         const avatarHTML = (player && player.avatar)
           ? `<img src="${player.avatar}" alt="avatar">`
           : TT_LOGO_SVG;
 
         const row = document.createElement('div');
         row.className = `podium-card ${rankClasses[i]}`;
+
         row.innerHTML = `
           <div class="podium-left">
             <span class="medal-icon">${medals[i]}</span>
             <div class="tt-avatar-box">${avatarHTML}</div>
-            <span class="tt-username">${displayName}</span>
+            <span class="tt-username"></span>
           </div>
           <span class="tt-score">${displayScore}</span>
         `;
+
+        row.querySelector('.tt-username').textContent = displayName;
         podiumList.appendChild(row);
       }
 
@@ -1117,30 +1278,43 @@
         roundScores = {};
         qInCurrentRound = 1;
         appSettings.roundNumber = nextRound;
+
         prepareQuestionPool();
         loadQuestion();
       }, 7000);
     }
 
-    function addVote(type, userId = 'guest', userName = 'TikTok User', avatarUrl = '') {
+    // User တစ်ဦး၏ အဖြေကို တစ်မေးခွန်းလျှင် တစ်ကြိမ်သာ လက်ခံသည်။
+    function addVote(
+      type,
+      userId = 'guest',
+      userName = 'TikTok User',
+      avatarUrl = '',
+      commentTime = Date.now()
+    ) {
+      const choice = normalizeAnswer(type);
+
+      if (!choice) return;
       if (!appSettings.isPlaying || currentPhase !== 'QUESTION' || timeLeft <= 0) return;
-      if (currentQuestionVotes[userId]) return;
+      if (!userId || currentQuestionVotes[userId]) return;
 
       registerParticipant(userId);
 
       currentQuestionVotes[userId] = {
         name: userName,
         avatar: avatarUrl,
-        choice: type
+        choice: choice,
+        timestamp: normalizeTimestamp(commentTime)
       };
 
-      if (type === 'T') {
+      if (choice === 'T') {
         votesT++;
         pulseBox('boxT');
-      } else if (type === 'F') {
+      } else {
         votesF++;
         pulseBox('boxF');
       }
+
       updateVoteBar();
     }
 
@@ -1151,39 +1325,54 @@
       { id: 'u4', name: 'Hnin Hnin' },
       { id: 'u5', name: 'Min Khant' }
     ];
+
     let simCounter = 0;
 
     function simulateRandomVote(type) {
+      const choice = normalizeAnswer(type);
+      if (!choice) return;
+
       const user = sampleUsers[simCounter % sampleUsers.length];
       simCounter++;
+
       const simId = `sim_${user.id}_${simCounter}`;
+      if (currentQuestionVotes[simId]) return;
+
       registerParticipant(simId);
 
-      if (type === 'T') {
+      currentQuestionVotes[simId] = {
+        name: user.name,
+        avatar: '',
+        choice: choice,
+        timestamp: Date.now()
+      };
+
+      if (choice === 'T') {
         votesT++;
         pulseBox('boxT');
       } else {
         votesF++;
         pulseBox('boxF');
       }
-      currentQuestionVotes[simId] = {
-        name: user.name,
-        avatar: '',
-        choice: type
-      };
+
       updateVoteBar();
     }
 
     function pulseBox(id) {
       const el = document.getElementById(id);
+
       el.style.transform = 'scale(1.06)';
+
       setTimeout(() => {
-        if (timeLeft > 0) el.style.transform = 'scale(1)';
+        if (timeLeft > 0) {
+          el.style.transform = 'scale(1)';
+        }
       }, 150);
     }
 
     function updateVoteBar() {
       const total = votesT + votesF;
+
       let pctT = 50;
       let pctF = 50;
 
@@ -1194,6 +1383,7 @@
 
       barT.style.width = `${pctT}%`;
       barF.style.width = `${pctF}%`;
+
       tLabel.textContent = `T: ${votesT} (${pctT}%)`;
       fLabel.textContent = `F: ${votesF} (${pctF}%)`;
     }
@@ -1207,10 +1397,14 @@
       if (isShowingGift || giftQueue.length === 0) return;
 
       isShowingGift = true;
+
       const currentGift = giftQueue.shift();
 
       marqueeText.style.visibility = 'hidden';
-      giftBanner.textContent = `🎁 ${currentGift.username} မှ ${currentGift.giftName} ပေးသည့်အတွက် ကျေးဇူးတင်ပါတယ်ခင်ဗျာ!`;
+
+      giftBanner.textContent =
+        `🎁 ${currentGift.username} မှ ${currentGift.giftName} ပေးသည့်အတွက် ကျေးဇူးတင်ပါတယ်ခင်ဗျာ!`;
+
       giftBanner.classList.add('active');
 
       setTimeout(() => {
@@ -1232,9 +1426,13 @@
       const prevPartDur = appSettings.participantsDuration;
 
       appSettings = { ...appSettings, ...newSettings };
+
       applySettingsToUI();
 
-      if (prevRulesDur !== appSettings.rulesDuration || prevPartDur !== appSettings.participantsDuration) {
+      if (
+        prevRulesDur !== appSettings.rulesDuration ||
+        prevPartDur !== appSettings.participantsDuration
+      ) {
         scheduleNextRotation();
       }
 
@@ -1256,6 +1454,7 @@
 
     function handleRemoteCommand(cmd) {
       if (!cmd || !cmd.action) return;
+
       if (cmd.action === 'TEST_GIFT') {
         triggerGift(cmd.payload.username, cmd.payload.giftName);
       } else if (cmd.action === 'TEST_VOTE') {
@@ -1269,15 +1468,30 @@
 
     syncChannel.onmessage = (event) => {
       const msg = event.data;
-      if (msg.type === 'SETTINGS_UPDATED') handleSettingsSync(msg.settings);
-      if (msg.type === 'AUDIO_UPDATED') refreshAudioSource(msg.key);
-      if (msg.type === 'COMMAND') handleRemoteCommand(msg);
+
+      if (msg.type === 'SETTINGS_UPDATED') {
+        handleSettingsSync(msg.settings);
+      }
+
+      if (msg.type === 'AUDIO_UPDATED') {
+        refreshAudioSource(msg.key);
+      }
+
+      if (msg.type === 'COMMAND') {
+        handleRemoteCommand(msg);
+      }
+
       if (msg.type === 'PARTICIPANTS_UPDATED') {
         totalParticipantsCount = msg.count;
-        if (showingParticipantsSlide) updateRotatingBoxContent();
+
+        if (showingParticipantsSlide) {
+          updateRotatingBoxContent();
+        }
       }
+
       if (msg.type === 'QUESTIONS_UPDATED') {
         const parsed = parseQuestionsTxt(msg.rawText);
+
         if (parsed.length > 0) {
           sourceQuestions = parsed;
           prepareQuestionPool();
@@ -1290,20 +1504,34 @@
     window.addEventListener('storage', (e) => {
       if (e.key === 'quiz_settings_v2' && e.newValue) {
         handleSettingsSync(JSON.parse(e.newValue));
-      } else if (e.key === 'quiz_total_participants_count' && e.newValue !== null) {
+
+      } else if (
+        e.key === 'quiz_total_participants_count' &&
+        e.newValue !== null
+      ) {
         totalParticipantsCount = parseInt(e.newValue, 10) || 0;
-        if (showingParticipantsSlide) updateRotatingBoxContent();
+
+        if (showingParticipantsSlide) {
+          updateRotatingBoxContent();
+        }
+
       } else if (e.key === 'quiz_questions_txt_raw' && e.newValue) {
         const parsed = parseQuestionsTxt(e.newValue);
+
         if (parsed.length > 0) {
           sourceQuestions = parsed;
           prepareQuestionPool();
           qInCurrentRound = 1;
           loadQuestion();
         }
+
       } else if (e.key && e.key.startsWith('quiz_audio_')) {
         const key = e.key.replace('quiz_audio_', '');
-        if (['BG', 'C', 'T', 'F'].includes(key)) refreshAudioSource(key);
+
+        if (['BG', 'C', 'T', 'F'].includes(key)) {
+          refreshAudioSource(key);
+        }
+
       } else if (e.key === 'quiz_remote_cmd' && e.newValue) {
         handleRemoteCommand(JSON.parse(e.newValue));
       }
@@ -1316,18 +1544,35 @@
 
       async function pullFirebaseState() {
         try {
-          const res = await fetch(`${FB_NODE_URL}?t=${Date.now()}`, { cache: "no-store" });
+          const res = await fetch(
+            `${FB_NODE_URL}?t=${Date.now()}`,
+            { cache: "no-store" }
+          );
+
           if (!res.ok) return;
+
           const data = await res.json();
           if (!data) return;
 
-          if (data.updatedAt && data.updatedAt === lastUpdatedAt) return;
+          if (data.updatedAt && data.updatedAt === lastUpdatedAt) {
+            return;
+          }
+
           lastUpdatedAt = data.updatedAt || Date.now();
 
-          if (typeof data.questionsRawText === "string" && data.questionsRawText !== lastTxtHash) {
+          if (
+            typeof data.questionsRawText === "string" &&
+            data.questionsRawText !== lastTxtHash
+          ) {
             lastTxtHash = data.questionsRawText;
-            localStorage.setItem("quiz_questions_txt_raw", data.questionsRawText);
+
+            localStorage.setItem(
+              "quiz_questions_txt_raw",
+              data.questionsRawText
+            );
+
             const parsed = parseQuestionsTxt(data.questionsRawText);
+
             if (parsed.length > 0) {
               sourceQuestions = parsed;
               prepareQuestionPool();
@@ -1337,23 +1582,39 @@
           }
 
           if (data.settings) {
-            localStorage.setItem("quiz_settings_v2", JSON.stringify(data.settings));
+            localStorage.setItem(
+              "quiz_settings_v2",
+              JSON.stringify(data.settings)
+            );
+
             handleSettingsSync(data.settings);
           }
 
           if (typeof data.participantsCount === "number") {
             totalParticipantsCount = data.participantsCount;
-            localStorage.setItem("quiz_total_participants_count", String(totalParticipantsCount));
+
+            localStorage.setItem(
+              "quiz_total_participants_count",
+              String(totalParticipantsCount)
+            );
+
             if (showingParticipantsSlide) {
               updateRotatingBoxContent();
             }
           }
 
-          if (data.command && data.command.ts && data.command.ts !== lastCmdTs) {
+          if (
+            data.command &&
+            data.command.ts &&
+            data.command.ts !== lastCmdTs
+          ) {
             lastCmdTs = data.command.ts;
             handleRemoteCommand(data.command);
           }
-        } catch (err) {}
+
+        } catch (err) {
+          // Firebase ချိတ်ဆက်မှု ပြတ်တောက်ပါက နောက်တစ်ကြိမ် ပြန်စစ်မည်။
+        }
       }
 
       pullFirebaseState();
@@ -1366,23 +1627,69 @@
         'http://localhost:5055/events'
       ];
 
+      function handleBridgeEvent(ev) {
+        if (!ev || !ev.type) return;
+
+        const eventType = String(ev.type).toUpperCase();
+
+        if (eventType === 'VOTE') {
+          addVote(
+            ev.choice,
+            ev.userId,
+            ev.userName,
+            ev.avatarUrl || '',
+            ev.commentTime || ev.timestamp || ev.createTime
+          );
+
+        } else if (eventType === 'COMMENT') {
+          // Bridge က Comment စာသားအပြည့် ပို့လာလျှင် T/F သို့မဟုတ် မှန်/မှား ကိုဖတ်မည်။
+          const commentText =
+            ev.comment ??
+            ev.text ??
+            ev.message ??
+            ev.content ??
+            '';
+
+          const choice = normalizeAnswer(commentText);
+
+          if (choice) {
+            addVote(
+              choice,
+              ev.userId,
+              ev.userName || ev.nickname || 'TikTok User',
+              ev.avatarUrl || ev.avatar || '',
+              ev.commentTime || ev.timestamp || ev.createTime
+            );
+          }
+
+        } else if (eventType === 'GIFT') {
+          triggerGift(
+            ev.username || ev.userName || 'TikTok User',
+            ev.giftName || ev.name || 'Gift'
+          );
+        }
+      }
+
       async function pollOnce() {
         for (const url of BRIDGE_ENDPOINTS) {
           try {
             const res = await fetch(url, { cache: 'no-store' });
+
             if (!res.ok) continue;
+
             const data = await res.json();
+
             if (!Array.isArray(data.events)) continue;
 
             for (const ev of data.events) {
-              if (ev.type === 'VOTE' && typeof addVote === 'function') {
-                addVote(ev.choice, ev.userId, ev.userName, ev.avatarUrl || '');
-              } else if (ev.type === 'GIFT' && typeof triggerGift === 'function') {
-                triggerGift(ev.username, ev.giftName);
-              }
+              handleBridgeEvent(ev);
             }
+
             return;
-          } catch (e) {}
+
+          } catch (e) {
+            // Local bridge မရှိလျှင် နောက် endpoint ကို စမ်းမည်။
+          }
         }
       }
 
@@ -1391,10 +1698,12 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       showingParticipantsSlide = false;
+
       updateRotatingBoxContent();
       scheduleNextRotation();
 
       await loadQuestionsSource();
+
       applySettingsToUI();
       loadQuestion();
     });
